@@ -12,11 +12,13 @@ import { makeShip } from './ship.js';
 const $ = id => document.getElementById(id), canvas = $('c'), C = c => new THREE.Color(c), V = (...a) => new THREE.Vector3(...a);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
-catch { location.replace('page.html'); throw new Error('WebGL unavailable'); }
-const low = innerWidth < 700 || (navigator.deviceMemory && navigator.deviceMemory < 4) || new URLSearchParams(location.search).has('light');
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false }); }
+catch (e) { window.flight.fail('no-3d'); throw e; }
+canvas.addEventListener('webglcontextlost', () => window.flight.fail('The graphics chip stopped responding'));
+const chip = (() => { try { const gl = renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); return String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch { return ''; } })();
+const low = location.hash === '#light' || /swiftshader|llvmpipe|basic render/i.test(chip) && !new URLSearchParams(location.search).has('full') || innerWidth < 700 || (navigator.deviceMemory && navigator.deviceMemory < 4) || new URLSearchParams(location.search).has('light');
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping;
-await Promise.all(['600 condensed 40px Anek', '700 condensed 40px Anek', '500 40px Anek'].map(f => document.fonts.load(f)).concat(document.fonts.load('500 40px Anek', 'कायनात'))).catch(() => {});
+await Promise.race([new Promise(r => setTimeout(r, 4000)), Promise.all(['600 condensed 40px Anek', '700 condensed 40px Anek', '500 40px Anek'].map(f => document.fonts.load(f)).concat(document.fonts.load('500 40px Anek', 'कायनात'))).catch(() => {})]); window.flight.at(.1);
 
 /* ---------- light and colour for each place: [from s, sun direction, sun colour, gas colour, show sun, exposure, back light] ---------- */
 const PLACES = [
@@ -35,12 +37,12 @@ const STOPS = [['Start', 0], ['Datum Atelier', 420], ['Vedic Tree OS', 915], ['R
 const link = (h, t) => `<a href="${h}">${t}</a>`, G = 'https://aigroupchathq.github.io/';
 /* [from s, title, text, links] */
 const CAPS = [
-  [-100, 'I design software. Fly through it.', 'Hold anywhere and steer, or use the arrow keys.', ''],
+  [-100, 'I design software. Fly through it.', 'Scroll, hold anywhere, or use the arrow keys.', ''],
   [425, 'Every car has a history. It wears off.', 'Each owner’s record is fainter than the last.', ''],
   [700, 'Datum Atelier', 'Services, mileage and drives on one line that moves on with the car. The app is in development.', link('https://datumatelier.uk/', 'See the site')],
   [915, 'Monday morning at a school group.', 'Fees, absences, enquiries, repairs. All of it at once.', ''],
   [1130, 'Vedic Tree OS', 'It settles the noise into the few things that need you today. A demo with sample data.', link(G + 'vtsystem/', 'Look around')],
-  [1415, '“Make our car site feel premium.”', 'This is how an AI sees that request.', ''],
+  [1415, '“Make the car page pop.”', 'This is how an AI sees that request.', ''],
   [1545, 'Say what you mean.', 'Each clear instruction parts the cloud.', ''],
   [1730, 'Rulers Language', 'A free guide to directing AI, and checking what it gives back.', link(G + 'rulers-language/', 'Use it')],
   [1850, 'कायनात', 'Kainaat: the universe, the whole created world.', ''],
@@ -81,7 +83,7 @@ key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.normalBias
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(e, .02).texture; scene.environmentIntensity = .62; pm.dispose();
 }
 
-const { sets, gates, lights } = await build({ renderer, scene, low, calm });
+const { sets, gates, lights } = await build({ renderer, scene, low, calm }); window.flight.at(.4);
 anchors.hole.material.uniforms.sky.value = skyTex;
 const ship = new THREE.Group(), hullShip = makeShip({ shadow: true }); ship.rotation.order = 'YXZ'; hullShip.rotation.order = 'YXZ'; ship.add(hullShip); scene.add(ship);
 const rivals = [['#1c1d21', '#c9a227', '#c9a227', '#e8e2d2'], ['#1d3f38', '#cfd6cf', '#d8dcd4', '#e9ece6'], ['#c2501a', '#f0ebe2', '#1b1c1f', '#1b1c1f'], ['#23376b', '#d7dbe6', '#c33', '#f0f2f6'], ['#8d9298', '#16181c', '#35b6c9', '#111']].map(([base, spine, accent, ink], i) => { const g = makeShip({ base, spine, accent, ink }); g.rotation.order = 'YXZ'; g.visible = false; scene.add(g); return { g, i, s: 0, v: 0, lat: 0, nudge: 0, pace: 77 + i * 3.5 }; });
@@ -111,12 +113,12 @@ const lp = V();
 function pin(dt) { const w = canvas.clientWidth, h = canvas.clientHeight; for (const l of labels) { const o = l.on(s); if (o < .01) { if (l.o) { l.e.style.opacity = l.o = 0; l.e.style.visibility = 'hidden'; } continue; } lp.copy(l.at()).project(cam); const x = (lp.x + 1) / 2 * w, y = (1 - lp.y) / 2 * h, ok = lp.z < 1 && x > 8 && x < w - 70 && y > 56 && y < h - 80 ? o : 0; l.e.style.visibility = ok ? 'visible' : 'hidden'; l.e.style.opacity = l.o = ok; l.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } }
 
 /* ---------- input ---------- */
-const keys = {}, ptr = { on: false, x: 0 }; let touched = false, wheelPush = 0;
+const keys = {}, ptr = { on: false, x: 0 }; let touched = false, wheelPush = 0, idle = 0, parked = false;
 const K = { ArrowUp: 'f', w: 'f', W: 'f', ' ': 'f', ArrowDown: 'b', s: 'b', S: 'b', ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r' };
 addEventListener('keydown', e => { if (e.target.closest?.('a,button') && (e.key === ' ' || e.key === 'Enter')) return; const k = K[e.key]; if (k && !e.metaKey && !e.ctrlKey) { keys[k] = touched = true; e.preventDefault(); } });
 addEventListener('keyup', e => { const k = K[e.key]; if (k) keys[k] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; ptr.on = false; });
 canvas.addEventListener('pointerdown', e => { ptr.on = touched = true; ptr.x = e.clientX / innerWidth * 2 - 1; canvas.setPointerCapture(e.pointerId); }); canvas.addEventListener('pointermove', e => { ptr.x = e.clientX / innerWidth * 2 - 1; }); for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, () => { ptr.on = false; });
-canvas.addEventListener('wheel', e => { e.preventDefault(); touched = true; wheelPush = clamp(wheelPush + e.deltaY * .05, -40, 80); }, { passive: false });
+addEventListener('wheel', e => { if (e.target.closest?.('#nav')) return; e.preventDefault(); touched = true; parked = false; idle = 0; wheelPush = clamp(wheelPush + e.deltaY * (e.deltaMode ? 33 : 1) * .3, -90, 150); }, { passive: false });
 
 /* ---------- sound, off until asked: engine rumble and a slow chord ---------- */
 let ac = null, rumble, rumF, pad, loud = false;
@@ -132,19 +134,21 @@ $('nav').onclick = e => { const b = e.target.closest('button'); if (b) { travel(
 let warping = 0, warp = 0, flash = 0, opening = calm ? 1 : 0;
 let s = 0, v = 0, lat = 0, steer = 0, pedal = 0, turnNow = 0, pitch = 0, going = 0, launched = false, hold = 0, boost = 0, finish = 0, camLat = 0, camV = 0, camSteer = 0, shake = 0, shownCap = -1, shownStop = -1, capTimer = 0;
 function travel(to) { if (calm) return jump(to); clearTimeout(going); touched = true; warping = 1; going = setTimeout(() => { jump(to + (to ? 8 : 0)); v = camV = to ? 40 : 0; warping = 0; flash = .9; }, 620); }
-function jump(to) { touched = true; s = to; v = camV = 0; lat = camLat = wheelPush = pedal = steer = turnNow = pitch = 0; lineUp(to); }
+function jump(to) { touched = true; parked = false; idle = 0; s = to; v = camV = 0; lat = camLat = wheelPush = pedal = steer = turnNow = pitch = 0; lineUp(to); }
 function lineUp(to) { launched = to > GRID; hold = boost = finish = 0; for (const g of gates) { g.done = g.s < to; g.pop = 0; } for (const p of rivals) { p.s = launched ? to + 12 + p.i * 9 : GRID + 8 * (p.i + 1); p.v = launched ? 60 : 0; p.lat = p.i % 2 ? -3.6 : 3.6; p.nudge = 0; } }
 lineUp(0);
 
 /* ---------- one step ---------- */
 function step(dt) {
   const ghost = s > 3155 && s < 3480; let gas = (keys.f || ptr.on ? 1 : 0) - (keys.b ? 1 : 0), turn = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); if (ptr.on) turn = clamp(ptr.x * 1.8, -1, 1);
-  if (!touched && !calm) gas = s < 130 ? .4 : 0;
+  /* left alone, the ship flies itself; braking parks it until you ask for more */
+  if (keys.b) parked = true; if (keys.f || ptr.on) parked = false; idle = keys.f || keys.b || ptr.on || wheelPush ? 0 : idle + dt;
+  const auto = !calm && !parked && !gas && !ghost && s < FIN && (!touched || idle > 1.8); if (auto) gas = .6;
   pedal += (gas - pedal) * ease(gas ? 4 : 2.4, dt); turnNow += (turn - turnNow) * ease(7, dt);
   if (s < GRID - 60 && (launched || hold)) lineUp(s);
   if (!launched && s > GRID - .8) { const a = Math.floor(hold / .7); hold += dt; const b = Math.floor(hold / .7); if (b > a && b <= 5) note(330, .14, .5); if (hold > 4.3) { launched = true; v = 14; shake = 1.6; flash = .55; note(660, .2, 1.4); } }
   const fly = launched && s >= GRID - 1; if (fly && !keys.b) pedal = Math.max(pedal, .5); boost *= Math.exp(-dt * .7); shake *= Math.exp(-dt * 1.1);
-  const limit = !touched ? 14 : fly ? mix(40, 84, ramp(s, GRID, GRID + 170)) + boost : 48, v0 = v;
+  const limit = !touched && s < 130 ? 14 : auto && !fly ? 30 : fly ? mix(40, 84, ramp(s, GRID, GRID + 170)) + boost : 48, v0 = v;
   v += ((pedal > 0 ? (fly ? 60 : 34) * pedal * (1 - v / limit) : v > 0 ? 50 * pedal : 14 * pedal * (1 + v / 16)) - v * .42 * (1 - Math.min(1, Math.abs(pedal)))) * dt;
   if (wheelPush) { v += wheelPush * dt * 3; wheelPush *= Math.exp(-dt * 5); if (Math.abs(wheelPush) < .05) wheelPush = 0; }
   if (ghost) { v += (40 - v) * dt * 1.4; turnNow = 0; const want = 7 * Math.sin((s - 3155) / 30) + 4 * ramp(s, 3300, 3460) * -1; steer += ((want - lat) * .35 - steer) * dt * 4; } else steer += (turnNow - steer) * ease(5.5, dt);
@@ -211,12 +215,14 @@ function draw() { lens.uniforms.t.value = calm ? 0 : time; lens.uniforms.blur.va
 function frame(now) {
   const raw = Math.min(.1, (now - last) / 1000 || 1 / 60); last = now; sdt += (raw - sdt) * (Math.abs(raw - sdt) > .012 ? .5 : .12); advance(sdt); draw();
   const racing = launched && s < FIN, text = racing ? `P${1 + rivals.filter(p => p.s > s).length} of 6` : ''; if (text !== shownOdo) { odo.textContent = shownOdo = text; document.body.classList.toggle('race', racing); }
-  slow += (raw - slow) * .04; if (now > wait && slow > .021 && renderer.getPixelRatio() > .7) { ratio = Math.max(.7, renderer.getPixelRatio() * .84); resize(); wait = now + 2200; }
+  slow += (raw - slow) * .04; if (now > wait && slow > .021 && renderer.getPixelRatio() > .7) { ratio = Math.max(.7, renderer.getPixelRatio() * .84); resize(); wait = now + 2200; } else if (now > wait && slow > .03 && target.samples) { for (const t of [composer.renderTarget1, composer.renderTarget2]) { t.dispose(); t.samples = 0; } target.samples = 0; renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.isLight) o.castShadow = false; }); ratio = .55; resize(); wait = now + 4000; }
   if (ac) { rumble.gain.setTargetAtTime(loud ? .1 + Math.max(0, pedal) * .28 + Math.abs(v) * .0022 : 0, ac.currentTime, .15); rumF.frequency.setTargetAtTime(90 + Math.abs(v) * 5 + Math.max(0, pedal) * 160, ac.currentTime, .15); pad.gain.setTargetAtTime(loud ? .16 : 0, ac.currentTime, .8); }
 }
 /* visit every place once before the curtain goes up */
-opening = 1;
-for (const [, at] of STOPS) for (const d of [0, 190]) { s = at + d; dress(1); view(1, 0); scenery(0, 0); draw(); await new Promise(r => setTimeout(r)); }
-s = 0; lineUp(0); warp = flash = 0; opening = calm ? 1 : 0; trailPast.length = 0; choose(1); camLat = camV = 0; shownCap = shownStop = -1; clearTimeout(capTimer); dress(1); view(1, 0); scenery(0, 0); draw(); ready = true; $('load').remove();
+opening = 1; ratio = .3; resize(); /* small pictures: this is only to get everything ready */
+renderer.setRenderTarget(composer.renderTarget1); await Promise.race([renderer.compileAsync(scene, cam).catch(() => {}), new Promise(r => setTimeout(r, 12000))]); renderer.setRenderTarget(null); window.flight.at(.6);
+let seen = 0; for (const [, at] of STOPS) for (const d of [0, 190]) { s = at + d; dress(1); view(1, 0); scenery(0, 0); draw(); window.flight.at(.6 + .4 * ++seen / (STOPS.length * 2)); await new Promise(r => setTimeout(r)); }
+ratio = 0; resize();
+s = 0; lineUp(0); warp = flash = 0; opening = calm ? 1 : 0; trailPast.length = 0; choose(1); camLat = camV = 0; shownCap = shownStop = -1; clearTimeout(capTimer); dress(1); view(1, 0); scenery(0, 0); draw(); ready = true; window.flight.done(); canvas.focus({ preventScroll: true });
 renderer.setAnimationLoop(n => { if (!last) { last = n; wait = n + 2500; canvas.classList.remove('away'); } frame(n); });
-window.__fly = { open(k) { opening = k; }, warp(k) { warp = warping = k; }, jump, advance, draw, hold(k) { Object.assign(keys, k); touched = true; }, run(sec, k = {}) { this.hold(k); for (let i = 0; i < Math.round(sec * 60); i++) advance(1 / 60); }, stop() { renderer.setAnimationLoop(null); }, set(at, sp = 50) { jump(at - 90); this.hold({ f: true }); while (s < at) advance(1 / 60); this.hold({ f: false }); dress(1); }, pose: () => [ship.position.x, ship.position.y, ship.position.z], gates: () => gates.map(g => [g.s, g.l, g.pop > .02]), get s() { return s; }, get v() { return v; }, get lat() { return lat; }, get place() { return finish; }, info: () => renderer.info.render };
+window.__fly = { open(k) { opening = k; }, warp(k) { warp = warping = k; }, jump, advance, draw, hold(k) { Object.assign(keys, k); touched = true; }, run(sec, k = {}) { this.hold(k); for (let i = 0; i < Math.round(sec * 60); i++) advance(1 / 60); }, stop() { renderer.setAnimationLoop(null); }, set(at, sp = 50) { jump(at - 90); this.hold({ f: true }); while (s < at) advance(1 / 60); this.hold({ f: false }); dress(1); }, pose: () => [ship.position.x, ship.position.y, ship.position.z], gates: () => gates.map(g => [g.s, g.l, g.pop > .02]), get s() { return s; }, get v() { return v; }, get lat() { return lat; }, get place() { return finish; }, get low() { return low; }, info: () => renderer.info.render };

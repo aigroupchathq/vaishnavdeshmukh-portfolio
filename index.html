@@ -26,9 +26,32 @@
 <header><b id="name">Vaishnav Deshmukh</b><span id="odo" aria-hidden="true"></span><a href="page.html">Read it as a page</a><button id="snd" type="button" aria-pressed="false">Sound off</button></header>
 <div id="lab" aria-hidden="true"></div>
 <main id="cap" class="out" aria-live="polite"><h1 id="ti"></h1><p id="tx"></p><p id="li"></p></main>
-<p id="load">Vaishnav Deshmukh<small>Preparing the flight</small></p>
+<div id="load" role="status"><b>Vaishnav Deshmukh</b><p id="why">Preparing the flight</p><i id="bar"></i><p id="ways" hidden><a href="page.html">Read it as a page</a> <button type="button" id="again">Try again</button></p></div>
 <nav id="nav" aria-label="Jump to a project"></nav>
 <noscript><p><a href="page.html">Read the portfolio as a page</a></p></noscript>
+<script>
+/* Plain script, so it still speaks up when the flight itself cannot load */
+window.flight = (() => {
+  const $ = id => document.getElementById(id), light = location.hash === '#light'; let up = false, failed = false;
+  const say = t => { $('load').hidden = false; $('why').textContent = t; $('ways').hidden = false; };
+  const lighter = () => { location.hash = 'light'; location.reload(); };
+  $('again').onclick = lighter;
+  const api = {
+    at(k) { $('bar').style.transform = `scaleX(${k})`; },
+    done() { up = true; failed = false; $('load').hidden = true; },
+    fail(why) {
+      if (failed) return; failed = true; $('c').classList.add('away');
+      if (why === 'no-3d') return say('This browser has 3D graphics switched off, so the flight can’t start. Turn on graphics acceleration in its settings, or open this in another browser.');
+      if (!light) return lighter();
+      say('The flight couldn’t start here. ' + why + '.');
+    }
+  };
+  addEventListener('error', e => { if (!up && (e.target.tagName === 'SCRIPT' || /home\/|three/.test(e.filename || ''))) api.fail(e.message || 'A file didn’t load'); }, true);
+  addEventListener('unhandledrejection', e => { if (!up) api.fail(String(e.reason?.message || 'A file didn’t load')); });
+  setTimeout(() => { if (!up && !failed) say('Still preparing. This is taking longer than it should.'); }, 25000);
+  return api;
+})();
+</script>
 <script type="module" src="home/space/main.js"></script>
 </body>
 </html>
