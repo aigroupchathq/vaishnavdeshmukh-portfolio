@@ -4,6 +4,8 @@ The home page is a drive: `index.html`, `home/drive.css` and `home/drive.js` (Th
 
 In the drive, each project is a coloured world that makes you feel its problem: ink fades, paperwork swirls, fog lifts, words fall, reports pile up, the steering is taken away. Captions change with distance in `CAPS`; colours are in `WORLDS`.
 
+The last world is a daydream, not a project: Formula 1 with rockets. Its captions say so. Keep that line clear, because everything before it is real work.
+
 The rest of this file describes `page.html`.
 
 ## Principles

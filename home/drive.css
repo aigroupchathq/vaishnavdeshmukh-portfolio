@@ -22,3 +22,4 @@ noscript{grid-row:2}
 @media(max-width:700px){#odo{display:none}header{gap:0 16px;font-size:15px}#cap{display:block;height:172px;font-size:16px;padding-top:2px}#cap h1{margin-bottom:8px;font-size:24px}}
 #cap h1,#cap p{transition:opacity .17s ease,transform .32s cubic-bezier(.2,.8,.2,1)}#cap.out h1,#cap.out p{opacity:0;transform:translateY(8px)}
 @media(prefers-reduced-motion:reduce){#c,#cap h1,#cap p{transition:none}}
+@media(max-width:700px){body.race #odo{display:block}body.race header a{display:none}}
