@@ -270,6 +270,16 @@ class UnrealBloomPass extends Pass {
 		renderer.clear();
 		this.fsQuad.render( renderer );
 
+		// Changed for this site: the lens pass adds the glow itself, which saves a full-size pass
+
+		if ( this.keep ) {
+
+			renderer.setClearColor( this._oldClearColor, this.oldClearAlpha );
+			renderer.autoClear = oldAutoClear;
+			return;
+
+		}
+
 		// Blend it additively over the input texture
 
 		this.fsQuad.material = this.blendMaterial;

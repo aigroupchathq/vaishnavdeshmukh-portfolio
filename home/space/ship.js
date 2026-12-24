@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
-import { loft, wing, canvasTex, rnd } from './gl.js';
+import { loft as skin, wing as foil, canvasTex, rnd } from './gl.js';
 
 /* A Formula 1 car with the wheels traded for thrusters. Nose at -z. Parts are merged by material, so each ship is a handful of draws. */
 const parts = { body: [], paint: [], accent: [], carbon: [], metal: [], glass: [], hot: [], rain: [], flap: [] };
-const put = (mat, g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { g = g.index ? g.toNonIndexed() : g; g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1))); parts[mat].push(g); };
+const put = (mat, g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(1, 1, 1))); parts[mat].push(g); };
 const box = (m, w, h, d, ...p) => put(m, new THREE.BoxGeometry(w, h, d), ...p);
-const rod = (m, r, a, b) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r, r, d.length(), 8); g.applyMatrix4(new THREE.Matrix4().compose(A.add(B).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1))); parts[m].push(g.toNonIndexed()); };
-{
+const rod = (m, r, a, b) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r, r, d.length(), 8); g.applyMatrix4(new THREE.Matrix4().compose(A.add(B).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1))); parts[m].push(g); };
+let Q = 1; const loft = (a, n = 40, m = 40) => skin(a, Math.max(6, Math.round(n * Q)), Math.max(8, Math.round(m * Q))), wing = (a, b, th, c) => foil(a, b, th, c, Q > .5 ? 10 : 6, 4);
+function model(q) { Q = q; for (const k in parts) parts[k].length = 0;
   put('body', loft([{ z: -4.7, w: .03, h: .03, y: .02 }, { z: -4.45, w: .17, h: .08, y: .04 }, { z: -3.3, w: .25, h: .15, y: .13 }, { z: -2, w: .38, h: .28, y: .25, e: 2.8 }, { z: -1.1, w: .53, h: .4, y: .33, e: 3 }, { z: -.2, w: .6, h: .5, y: .37, e: 3 }, { z: .9, w: .56, h: .55, y: .42, e: 2.7 }, { z: 2.1, w: .43, h: .5, y: .45 }, { z: 3.1, w: .33, h: .37, y: .45, e: 2 }, { z: 3.6, w: .3, h: .3, y: .45, e: 2 }], 72, 56));
   put('paint', loft([{ z: -.25, w: .05, h: .1, y: 1.0 }, { z: -.05, w: .22, h: .25, y: 1.08, e: 2.6 }, { z: .6, w: .2, h: .3, y: 1.02, e: 2.4 }, { z: 1.6, w: .12, h: .3, y: .92, e: 2 }, { z: 2.9, w: .05, h: .2, y: .84, e: 2 }], 30, 28)); // engine cover
   put('accent', loft([{ z: .9, w: .012, h: .02, y: 1.25 }, { z: 1.4, w: .022, h: .22, y: 1.2 }, { z: 2.7, w: .02, h: .34, y: 1.08 }, { z: 2.95, w: .01, h: .3, y: 1.1 }], 18, 12)); // fin
@@ -40,11 +41,12 @@ const rod = (m, r, a, b) => { const A = new THREE.Vector3(...a), B = new THREE.V
   put('carbon', loft([{ z: -1.5, w: .5, h: .02, y: -.1, e: 6 }, { z: -.8, w: 1.18, h: .03, y: -.1, e: 6 }, { z: 1.4, w: 1.2, h: .03, y: -.1, e: 6 }, { z: 2.4, w: .85, h: .03, y: -.08, e: 6 }, { z: 3.4, w: .82, h: .03, y: .12, e: 6 }], 26, 24));
   put('metal', new THREE.LatheGeometry([[.13, -.1], [.17, .05], [.25, .3], [.33, .62], [.36, .9], [.335, .9], [.3, .62], [.2, .28], [.12, .05]].map(q => new THREE.Vector2(...q)), 48), 0, .45, 3.45, Math.PI / 2); for (let i = 0; i < 5; i++) put('metal', new THREE.TorusGeometry(.235 + i * .026, .011, 6, 44), 0, .45, 3.68 + i * .12);
   put('hot', new THREE.CircleGeometry(.2, 32), 0, .45, 3.62); box('rain', .1, .2, .04, 0, .02, 3.72); rod('metal', .008, [0, .72, -2.0], [0, 1.02, -1.95]);
+  return Object.fromEntries(Object.entries(parts).map(([k, l]) => [k, mergeGeometries(l)]));
 }
-const geo = Object.fromEntries(Object.entries(parts).map(([k, l]) => [k, mergeGeometries(l)]));
+const models = { near: model(.72), far: model(.4) }; // yours, and the ones you race
 
 /* Livery: u runs round the body from the belly, v from nose to tail */
-const livery = (base, spine, ink, name) => canvasTex(1024, 2048, (x, w, h) => {
+const livery = (base, spine, ink, name) => canvasTex(name ? 1024 : 512, name ? 2048 : 1024, (x, w, h) => {
   x.fillStyle = base; x.fillRect(0, 0, w, h); x.fillStyle = spine; x.beginPath(); x.moveTo(w * .5, 0); x.bezierCurveTo(w * .56, h * .3, w * .6, h * .5, w * .74, h * .75); x.lineTo(w * .74, h); x.lineTo(w * .26, h); x.lineTo(w * .26, h * .75); x.bezierCurveTo(w * .4, h * .5, w * .44, h * .3, w * .5, 0); x.fill();
   x.strokeStyle = 'rgba(0,0,0,.42)'; x.lineWidth = 2; for (const v of [.12, .25, .33, .46, .58, .69, .8, .91]) { x.beginPath(); x.moveTo(0, v * h); x.lineTo(w, v * h); x.stroke(); } for (const u of [.2, .36, .64, .8]) { x.beginPath(); x.moveTo(u * w, h * .3); x.lineTo(u * w, h); x.stroke(); }
   x.fillStyle = 'rgba(0,0,0,.5)'; for (const v of [.12, .33, .58, .8]) for (let i = 0; i < 40; i++) x.fillRect(i * w / 40, v * h + 7, 3, 3);
@@ -61,8 +63,9 @@ const plumeGeo = new THREE.CylinderGeometry(1, .18, 1, 28, 14, true).rotateX(-Ma
 { const p = plumeGeo.attributes.position, uv = plumeGeo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setY(i, 1 - p.getZ(i)); for (let i = 0; i < p.count; i++) { const z = p.getZ(i), a = Math.atan2(p.getY(i), p.getX(i)), r = 1 - z * .75 + .12 * Math.sin(z * 9); p.setXY(i, Math.cos(a) * r, Math.sin(a) * r); } }
 
 export function makeShip({ base = '#eceae4', spine = '#b3121d', accent = '#c4141f', ink = '#16171a', shadow = false } = {}) {
+  const geo = shadow ? models.near : models.far, Paint = shadow ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial, coat = shadow ? { clearcoat: 1, clearcoatRoughness: .1 } : {};
   const g = new THREE.Group(), hot = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1) }), rain = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, .12, .1) }), plumes = [];
-  const mats = { ...shared, hot, rain, paint: new THREE.MeshPhysicalMaterial({ map: livery(base, spine, ink), roughness: .34, metalness: .08, clearcoat: 1, clearcoatRoughness: .1, side: 2 }), body: new THREE.MeshPhysicalMaterial({ map: livery(base, spine, ink, true), roughness: .34, metalness: .08, clearcoat: 1, clearcoatRoughness: .1, side: 2 }), accent: new THREE.MeshPhysicalMaterial({ color: accent, roughness: .36, clearcoat: 1, clearcoatRoughness: .1, side: 2 }) };
+  const mats = { ...shared, hot, rain, paint: new Paint({ map: livery(base, spine, ink), roughness: .34, metalness: .08, ...coat, side: 2 }), body: new Paint({ map: livery(base, spine, ink, true), roughness: .34, metalness: .08, ...coat, side: 2 }), accent: new Paint({ color: accent, roughness: .36, ...coat, side: 2 }) };
   for (const k in geo) { const m = new THREE.Mesh(geo[k], mats[k] || mats.accent); if (k === 'flap') { m.position.set(0, 1.52, 3.35); g.userData.flap = m; } m.castShadow = m.receiveShadow = shadow && k !== 'hot' && k !== 'rain'; g.add(m); }
   for (const [x, y, z, r, l] of [[0, .45, 4.3, .31, 5.4], [-1.62, .16, 3.15, .24, 2.7], [1.62, .16, 3.15, .24, 2.7], [-1.62, .12, -1.6, .17, 1.2], [1.62, .12, -1.6, .17, 1.2]]) { const m = plumeMat.clone(); m.uniforms = { t: { value: 0 }, pw: { value: 0 } }; const p = new THREE.Mesh(plumeGeo, m); p.position.set(x, y, z); p.userData = { r, l }; p.frustumCulled = false; g.add(p); plumes.push(p); }
   g.userData.burn = (k, t, open = 0) => { g.userData.flap.rotation.x = -.12 + open * .62; hot.color.setRGB(.2 + 2.3 * k, .08 + 1.15 * k, .05 + .75 * k); rain.color.setRGB(Math.sin(t * 13) > 0 ? 5 : .6, .06, .05); for (const p of plumes) { p.visible = k > .02; p.scale.set(p.userData.r, p.userData.r, p.userData.l * (.25 + k * .75)); p.material.uniforms.pw.value = Math.min(1.3, k); p.material.uniforms.t.value = t; } };

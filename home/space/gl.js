@@ -12,6 +12,7 @@ vec3 h33(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return
 float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*f*(f*(f*6.-15.)+10.);
 return mix(mix(mix(h13(i),h13(i+vec3(1,0,0)),f.x),mix(h13(i+vec3(0,1,0)),h13(i+vec3(1,1,0)),f.x),f.y),mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x),mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*noise(p);p=p*2.03+17.1;a*=.5;}return s;}
+float fbm3(vec3 p){return noise(p)*.52+noise(p*2.03+17.1)*.3+noise(p*4.2+31.)*.18;}
 float ridge(vec3 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*(1.-abs(noise(p)*2.-1.));p=p*2.07+9.7;a*=.5;}return s;}
 `;
 /* thin ring bands, shared by the rings themselves and the shadow they throw */
@@ -48,10 +49,10 @@ export function loft(secs, steps = 40, seg = 40) {
   return finish(p, uv, ix);
 }
 /* An aerofoil between two ends: [x, y, z, chord], thickness, and downforce camber */
-export function wing(a, b, thick = .1, camber = .12, n = 14) {
+export function wing(a, b, thick = .1, camber = .12, n = 14, N = 12) {
   const p = [], uv = [], ix = [], prof = [];
   for (let i = 0; i <= n; i++) { const x = (1 - Math.cos(i / n * Math.PI)) / 2; prof.push([x, 1]); } for (let i = n - 1; i > 0; i--) { const x = (1 - Math.cos(i / n * Math.PI)) / 2; prof.push([x, -1]); } prof.push(prof[0]);
-  const N = 12, M = prof.length;
+  const M = prof.length;
   for (let k = 0; k <= N; k++) { const t = k / N; prof.forEach(([x, s], j) => { const c = mix(a[3], b[3], t), th = 5 * thick * (.2969 * Math.sqrt(x) - .126 * x - .3516 * x * x + .2843 * x ** 3 - .1036 * x ** 4); p.push(mix(a[0], b[0], t), mix(a[1], b[1], t) + (s * th + camber * x * x) * c, mix(a[2], b[2], t) + x * c); uv.push(t, j / M); if (k < N && j < M - 1) { const q = k * M + j; ix.push(q, q + 1, q + M, q + 1, q + M + 1, q + M); } }); }
   return finish(p, uv, ix);
 }

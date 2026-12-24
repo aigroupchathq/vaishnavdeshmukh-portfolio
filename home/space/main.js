@@ -1,12 +1,9 @@
 import * as THREE from 'three';
-import { EffectComposer } from '../lib/post/EffectComposer.js';
-import { RenderPass } from '../lib/post/RenderPass.js';
-import { ShaderPass } from '../lib/post/ShaderPass.js';
+import { FullScreenQuad } from '../lib/post/Pass.js';
 import { UnrealBloomPass } from '../lib/post/UnrealBloomPass.js';
-import { OutputPass } from '../lib/post/OutputPass.js';
 import { NOISE, bake, clamp, ramp, mix, ease, rnd } from './gl.js';
 import { FILM, GRID, FIN, END, cx, cy, yaw, tilt, put, place } from './path.js';
-import { build, sun, sunC, clock, px, anchors } from './sets.js';
+import { build, soft, sun, sunC, clock, px, anchors } from './sets.js';
 import { makeShip } from './ship.js';
 
 const $ = id => document.getElementById(id), canvas = $('c'), C = c => new THREE.Color(c), V = (...a) => new THREE.Vector3(...a);
@@ -96,11 +93,20 @@ const dustU = { cam: { value: V() }, vel: { value: V() }, a: { value: 1 }, col: 
 })();
 
 /* ---------- lens ---------- */
-const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: low ? 2 : 4 }), composer = new EffectComposer(renderer, target), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .34, .62, 1.0);
-composer.addPass(new RenderPass(scene, cam)); composer.addPass(bloom); composer.addPass(new OutputPass());
-const lens = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, blur: { value: 0 }, mid: { value: new THREE.Vector2(.5, .5) }, flash: { value: 0 } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `uniform sampler2D tDiffuse;uniform float t,blur,flash;uniform vec2 mid;varying vec2 vUv;float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}void main(){vec2 d=vUv-.5;float r=dot(d,d);vec2 q=vUv-mid;float far=smoothstep(.06,.62,length(q));vec2 st=q*blur*far;vec3 c=vec3(0.);float j=h(gl_FragCoord.xy+t);for(int i=0;i<${low ? 6 : 10};i++){float k=(float(i)+j)/${low ? '6.' : '10.'};vec2 u=vUv-st*k;float ca=r*(.004+blur*.03);c+=vec3(texture2D(tDiffuse,u-d*ca).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u+d*ca).b);}c/=${low ? '6.' : '10.'};c+=flash*vec3(1.,.8,.62)*(1.-r);c*=1.-r*.62;c+=(h(gl_FragCoord.xy+fract(t)*917.)-.5)*.022;gl_FragColor=vec4(c,1.);}` }); composer.addPass(lens);
-let ratio = 0, ready = false;
-function resize() { const w = canvas.clientWidth, h = Math.max(1, canvas.clientHeight), r = ratio || Math.min(devicePixelRatio, low ? 1.5 : 1.6); renderer.setPixelRatio(r); renderer.setSize(w, h, false); composer.setPixelRatio(r); composer.setSize(w, h); cam.aspect = w / h; if (w > h) cam.setViewOffset(w, h, -w * Math.min(.15, .11 * w / h - .04), 0, w, h); else cam.setViewOffset(w, h, 0, h * .13, w, h); /* leave room for the words */ px.value = r * h / 900 * (w < h ? .8 : 1); if (ready) draw(); } // resizing wipes the picture, so repaint at once
+/* How much picture this machine can carry. Measured before take-off, and lowered if it still struggles. */
+const TIERS = { full: { dots: 2.3e6, samples: 4, taps: 8, shadow: true }, mid: { dots: 1.4e6, samples: 2, taps: 6, shadow: true }, lite: { dots: 7e5, samples: 0, taps: 4, shadow: false } };
+let tier = low ? TIERS.lite : TIERS.mid, dots = tier.dots, ready = false, small = 0;
+const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: tier.samples }), bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .34, .62, 1.0); bloom.keep = true;
+const lens = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, defines: { TAPS: tier.taps }, uniforms: { tDiffuse: { value: target.texture }, glow: { value: bloom.renderTargetsHorizontal[0].texture }, t: { value: 0 }, blur: { value: 0 }, mid: { value: new THREE.Vector2(.5, .5) }, flash: { value: 0 } }, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `uniform sampler2D tDiffuse,glow;uniform float t,blur,flash;uniform vec2 mid;varying vec2 vUv;float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+void main(){vec2 d=vUv-.5;float r=dot(d,d);vec2 q=vUv-mid;float pull=blur*smoothstep(.06,.62,length(q));vec2 ca=d*r*(.004+blur*.03);vec3 c=vec3(texture2D(tDiffuse,vUv-ca).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv+ca).b);
+if(pull>.004){float j=h(gl_FragCoord.xy+t);c=min(c,vec3(8.));for(int i=0;i<TAPS;i++)c+=min(texture2D(tDiffuse,vUv-q*pull*(float(i)+j)/float(TAPS)).rgb,vec3(8.));c/=float(TAPS)+1.;}
+gl_FragColor=vec4(c+texture2D(glow,vUv).rgb,1.);
+#include <tonemapping_fragment>
+#include <colorspace_fragment>
+c=gl_FragColor.rgb+flash*vec3(1.,.8,.62)*(1.-r);c*=1.-r*.62;c+=(h(gl_FragCoord.xy+fract(t)*917.)-.5)*.022;gl_FragColor=vec4(c,1.);}` }), lensQuad = new FullScreenQuad(lens);
+const LU = lens.uniforms;
+function setTier(q) { tier = q; dots = q.dots; if (target.samples !== q.samples) { target.dispose(); target.samples = q.samples; } if (lens.defines.TAPS !== q.taps) { lens.defines.TAPS = q.taps; lens.needsUpdate = true; } key.castShadow = q.shadow; }
+function resize() { const w = canvas.clientWidth, h = Math.max(1, canvas.clientHeight), r = small || Math.max(.4, Math.min(devicePixelRatio, 1.6, Math.sqrt(dots / (w * h)))), W = Math.floor(w * r), H = Math.floor(h * r); renderer.setPixelRatio(r); renderer.setSize(w, h, false); target.setSize(W, H); bloom.setSize(W / 2, H / 2); for (const l of soft) l.rt.setSize(Math.ceil(W * l.scale), Math.ceil(H * l.scale)); cam.aspect = w / h; if (w > h) cam.setViewOffset(w, h, -w * Math.min(.15, .11 * w / h - .04), 0, w, h); else cam.setViewOffset(w, h, 0, h * .13, w, h); /* leave room for the words */ px.value = r * h / 900 * (w < h ? .8 : 1); if (ready) draw(); } // resizing wipes the picture, so repaint at once
 new ResizeObserver(resize).observe(canvas); resize();
 
 /* ---------- small labels pinned to things in space ---------- */
@@ -144,14 +150,14 @@ function step(dt) {
   /* left alone, the ship flies itself; braking parks it until you ask for more */
   if (keys.b) parked = true; if (keys.f || ptr.on) parked = false; idle = keys.f || keys.b || ptr.on || wheelPush ? 0 : idle + dt;
   const auto = !calm && !parked && !gas && !ghost && s < FIN && (!touched || idle > 1.8); if (auto) gas = .6;
-  pedal += (gas - pedal) * ease(gas ? 4 : 2.4, dt); turnNow += (turn - turnNow) * ease(7, dt);
+  pedal += (gas - pedal) * ease(gas ? 7 : 2.8, dt); turnNow += (turn - turnNow) * ease(12, dt);
   if (s < GRID - 60 && (launched || hold)) lineUp(s);
   if (!launched && s > GRID - .8) { const a = Math.floor(hold / .7); hold += dt; const b = Math.floor(hold / .7); if (b > a && b <= 5) note(330, .14, .5); if (hold > 4.3) { launched = true; v = 14; shake = 1.6; flash = .55; note(660, .2, 1.4); } }
   const fly = launched && s >= GRID - 1; if (fly && !keys.b) pedal = Math.max(pedal, .5); boost *= Math.exp(-dt * .7); shake *= Math.exp(-dt * 1.1);
   const limit = !touched && s < 130 ? 14 : auto && !fly ? 30 : fly ? mix(40, 84, ramp(s, GRID, GRID + 170)) + boost : 48, v0 = v;
   v += ((pedal > 0 ? (fly ? 60 : 34) * pedal * (1 - v / limit) : v > 0 ? 50 * pedal : 14 * pedal * (1 + v / 16)) - v * .42 * (1 - Math.min(1, Math.abs(pedal)))) * dt;
   if (wheelPush) { v += wheelPush * dt * 3; wheelPush *= Math.exp(-dt * 5); if (Math.abs(wheelPush) < .05) wheelPush = 0; }
-  if (ghost) { v += (40 - v) * dt * 1.4; turnNow = 0; const want = 7 * Math.sin((s - 3155) / 30) + 4 * ramp(s, 3300, 3460) * -1; steer += ((want - lat) * .35 - steer) * dt * 4; } else steer += (turnNow - steer) * ease(5.5, dt);
+  if (ghost) { v += (40 - v) * dt * 1.4; turnNow = 0; const want = 7 * Math.sin((s - 3155) / 30) + 4 * ramp(s, 3300, 3460) * -1; steer += ((want - lat) * .35 - steer) * dt * 4; } else steer += (turnNow - steer) * ease(8, dt);
   if (s > FIN) { const most = 2.5 + (END - s) * .26; if (v > most) v += (most - v) * ease(2.6, dt); }
   v = clamp(v, -14, fly ? 130 : 72); const old = s; s = clamp(s + v * dt, -20, launched ? END : GRID); if (s === END || s === -20 || (s === GRID && !launched)) v = 0;
   const near = ramp(s, GRID - 170, GRID - 60) * (1 - ramp(s, GRID, GRID + 90)), wide = mix(15, 4.5, near), edge = 1 - Math.min(1, Math.abs(lat) / wide) ** 6 * (Math.sign(lat) === Math.sign(steer * v) ? 1 : 0);
@@ -209,20 +215,36 @@ function scenery(dt, t) {
   for (const g of gates) { g.pop *= Math.exp(-dt * 2.2); const k = g.done && g.pop < .02 ? .35 : 1; g.lamp.color.setRGB(3.2 * k + g.pop * 6, 1.9 * k + g.pop * 8, .8 * k + g.pop * 9); }
   for (const p of rivals) { const seen = s > 3540 && p.s < END - 30 && s < FIN + 60, behind = ramp(p.s - s, -13, -8.5); p.g.visible = seen && behind > .02; if (!p.g.visible) continue; const away = Math.max(0, p.s - FIN); p.g.scale.setScalar(Math.max(.01, behind)); place(p.g, p.s, p.lat + away * (p.i % 2 ? .4 : -.4), away * .16 + (calm ? 0 : Math.sin(t * .8 + p.i) * .12)); p.g.rotation.z = calm ? 0 : -Math.cos(p.s / (62 + p.i * 9) + p.i * 2) * .4 * ramp(p.s, GRID + 90, GRID + 220); p.g.userData.burn(launched ? .5 + p.v / 170 : .14, t + p.i); }
 }
-const odo = $('odo'); let time = 0, last = 0, sdt = 1 / 60, slow = 1 / 60, wait = 0, shownOdo = '';
+const odo = $('odo'); let time = 0, last = 0, sdt = 1 / 60, wait = 0, shownOdo = '';
 function advance(dt) { const n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n; i++) step(dt / n); time += dt; warp += (warping - warp) * ease(warping ? 5.5 : 3.6, dt); flash *= Math.exp(-dt * 3.4); if (opening < 1) opening = Math.min(1, opening + dt / (touched ? 1.6 : 8)); if (!calm) clock.value = time; dress(ease(10, dt)); view(dt, time); scenery(dt, time); }
-function draw() { lens.uniforms.t.value = calm ? 0 : time; lens.uniforms.blur.value = calm ? 0 : Math.min(.42, Math.max(0, camV - 30) * .0011 + boost * .0016 + warp * .34); lens.uniforms.flash.value = calm ? 0 : flash; lp.copy(look).project(cam); lens.uniforms.mid.value.set(clamp((lp.x + 1) / 2, .2, .8), clamp((lp.y + 1) / 2, .2, .8)); composer.render(); pin(); }
+function draw() { LU.t.value = calm ? 0 : time; LU.blur.value = calm ? 0 : Math.min(.42, Math.max(0, camV - 30) * .0011 + boost * .0016 + warp * .34); LU.flash.value = calm ? 0 : flash; lp.copy(look).project(cam); LU.mid.value.set(clamp((lp.x + 1) / 2, .2, .8), clamp((lp.y + 1) / 2, .2, .8)); render(); pin(); }
+function render() {
+  renderer.setClearColor(0, 0); for (const l of soft) if (l.parent.visible && l.quad.visible) { renderer.setRenderTarget(l.rt); renderer.render(l.scene, cam); }
+  renderer.setRenderTarget(target); renderer.render(scene, cam); bloom.render(renderer, null, target); renderer.setRenderTarget(null); lensQuad.render(renderer);
+}
+/* Watch real frames in short batches. Shrink straight to what fits; stop if shrinking does not help, because then it isn't the picture. */
+let batch = 0, frames = 0, before = 0, vain = 0;
+function tune(raw, now) {
+  if (now < wait || vain > 1) { batch = frames = 0; return; } batch += raw; if (++frames < 24) return; const ms = batch / frames * 1000; batch = frames = 0;
+  if (before) { vain = ms > before * .9 ? vain + 1 : 0; before = 0; if (vain > 1) return; }
+  if (ms < 19.5) return; before = ms; if (tier === TIERS.full) setTier(TIERS.mid); else if (ms > 30 && tier !== TIERS.lite) setTier(TIERS.lite); else dots = Math.max(2.2e5, dots * Math.max(.5, 14 / ms)); resize(); wait = now + 500;
+}
 function frame(now) {
   const raw = Math.min(.1, (now - last) / 1000 || 1 / 60); last = now; sdt += (raw - sdt) * (Math.abs(raw - sdt) > .012 ? .5 : .12); advance(sdt); draw();
   const racing = launched && s < FIN, text = racing ? `P${1 + rivals.filter(p => p.s > s).length} of 6` : ''; if (text !== shownOdo) { odo.textContent = shownOdo = text; document.body.classList.toggle('race', racing); }
-  slow += (raw - slow) * .04; if (now > wait && slow > .021 && renderer.getPixelRatio() > .7) { ratio = Math.max(.7, renderer.getPixelRatio() * .84); resize(); wait = now + 2200; } else if (now > wait && slow > .03 && target.samples) { for (const t of [composer.renderTarget1, composer.renderTarget2]) { t.dispose(); t.samples = 0; } target.samples = 0; renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.isLight) o.castShadow = false; }); ratio = .55; resize(); wait = now + 4000; }
+  tune(raw, now);
   if (ac) { rumble.gain.setTargetAtTime(loud ? .1 + Math.max(0, pedal) * .28 + Math.abs(v) * .0022 : 0, ac.currentTime, .15); rumF.frequency.setTargetAtTime(90 + Math.abs(v) * 5 + Math.max(0, pedal) * 160, ac.currentTime, .15); pad.gain.setTargetAtTime(loud ? .16 : 0, ac.currentTime, .8); }
 }
 /* visit every place once before the curtain goes up */
-opening = 1; ratio = .3; resize(); /* small pictures: this is only to get everything ready */
-renderer.setRenderTarget(composer.renderTarget1); await Promise.race([renderer.compileAsync(scene, cam).catch(() => {}), new Promise(r => setTimeout(r, 12000))]); renderer.setRenderTarget(null); window.flight.at(.6);
+opening = 1; small = .3; resize(); /* small pictures: this is only to get everything ready */
+renderer.setRenderTarget(target); await Promise.race([renderer.compileAsync(scene, cam).catch(() => {}), new Promise(r => setTimeout(r, 12000))]); renderer.setRenderTarget(null); window.flight.at(.6);
 let seen = 0; for (const [, at] of STOPS) for (const d of [0, 190]) { s = at + d; dress(1); view(1, 0); scenery(0, 0); draw(); window.flight.at(.6 + .4 * ++seen / (STOPS.length * 2)); await new Promise(r => setTimeout(r)); }
-ratio = 0; resize();
+small = 0; resize();
+if (new URLSearchParams(location.search).has('full')) { setTier(TIERS.full); resize(); }
+else { /* time the two heaviest places at full size, for real */
+  const gl = renderer.getContext(), dot = new Uint8Array(4), look1 = at => { s = at; dress(1); view(1, 0); scenery(0, 0); let best = 1e9; for (let i = 0; i < 5; i++) { const t0 = performance.now(); draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); if (i) best = Math.min(best, performance.now() - t0); if (best > 60 && best < 1e9) break; } return best; };
+  const ms = Math.max(look1(1540), look1(3990)); if (ms > 11) { setTier(TIERS.lite); if (ms > 22) dots = Math.max(2.2e5, 7e5 * 22 / ms); } else if (ms < 4.5 && !low) setTier(TIERS.full); resize(); window.flight.ms = ms;
+}
 s = 0; lineUp(0); warp = flash = 0; opening = calm ? 1 : 0; trailPast.length = 0; choose(1); camLat = camV = 0; shownCap = shownStop = -1; clearTimeout(capTimer); dress(1); view(1, 0); scenery(0, 0); draw(); ready = true; window.flight.done(); canvas.focus({ preventScroll: true });
-renderer.setAnimationLoop(n => { if (!last) { last = n; wait = n + 2500; canvas.classList.remove('away'); } frame(n); });
+renderer.setAnimationLoop(n => { if (!last) { last = n; wait = n + 1200; canvas.classList.remove('away'); } frame(n); });
 window.__fly = { open(k) { opening = k; }, warp(k) { warp = warping = k; }, jump, advance, draw, hold(k) { Object.assign(keys, k); touched = true; }, run(sec, k = {}) { this.hold(k); for (let i = 0; i < Math.round(sec * 60); i++) advance(1 / 60); }, stop() { renderer.setAnimationLoop(null); }, set(at, sp = 50) { jump(at - 90); this.hold({ f: true }); while (s < at) advance(1 / 60); this.hold({ f: false }); dress(1); }, pose: () => [ship.position.x, ship.position.y, ship.position.z], gates: () => gates.map(g => [g.s, g.l, g.pop > .02]), get s() { return s; }, get v() { return v; }, get lat() { return lat; }, get place() { return finish; }, get low() { return low; }, info: () => renderer.info.render };

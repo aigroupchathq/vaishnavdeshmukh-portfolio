@@ -9,6 +9,8 @@ Each project is a place that shows its problem: a hull whose service record wear
 - `ship.js`: the ship.
 - `main.js`: light and colour (`PLACES`), words (`CAPS`), camera moves (`SHOTS`), controls and the race.
 
+Speed comes first. `TIERS` in `main.js` sets three quality levels; the page times itself before take-off, picks one, and lowers it if frames run slow. Clouds and the black hole are painted small and blended in (`softLayer`). Check any new effect against that budget. `?full` forces the best picture and `?light` the lightest.
+
 Keep it real: light comes from one sun, surfaces have wear, and words stay few. No cartoon shapes, no neon panels.
 
 The race is a daydream, not a project, and its captions say so. Everything before it is real work.
