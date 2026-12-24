@@ -1,0 +1,3 @@
+Earth day, night and cloud images: derived from NASA imagery (Blue Marble, Black Marble), via the three-globe and three.js example files.
+Brain model: Neurotorium, Lundbeck Foundation. See ithink/models/neurotorium/ATTRIBUTION.txt.
+All other places, surfaces and the ship are generated in code.

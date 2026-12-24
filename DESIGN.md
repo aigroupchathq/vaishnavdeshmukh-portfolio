@@ -1,10 +1,19 @@
 # Portfolio design
 
-The home page is a drive: `index.html`, `home/drive.css` and `home/drive.js` (Three.js, no build step). `page.html` holds the same work as a page to read, for visitors who prefer it or can't run WebGL.
+The home page is a flight through space: `index.html`, `home/space.css` and `home/space/` (Three.js, no build step). `page.html` holds the same work as a page to read.
 
-In the drive, each project is a coloured world that makes you feel its problem: ink fades, paperwork swirls, fog lifts, words fall, reports pile up, the steering is taken away. Captions change with distance in `CAPS`; colours are in `WORLDS`.
+Each project is a place that shows its problem: a hull whose service record wears away, chaos that settles into four orbits, a nebula that parts with clear instructions, rhyming words written in stars, twelve signals on one crater, passing thoughts, and a black hole that takes the controls.
 
-The last world is a daydream, not a project: Formula 1 with rockets. Its captions say so. Keep that line clear, because everything before it is real work.
+- `path.js`: the route. Everything is placed by distance flown.
+- `sets.js`: the places. Planets are painted once by the graphics card, then reused.
+- `ship.js`: the ship.
+- `main.js`: light and colour (`PLACES`), words (`CAPS`), camera moves (`SHOTS`), controls and the race.
+
+Keep it real: light comes from one sun, surfaces have wear, and words stay few. No cartoon shapes, no neon panels.
+
+The race is a daydream, not a project, and its captions say so. Everything before it is real work.
+
+Visitors who ask for reduced motion get no blur, warp, shake or camera swings.
 
 The rest of this file describes `page.html`.
 
@@ -30,14 +39,7 @@ The rest of this file describes `page.html`.
 
 ## Type
 
-**Anek**, by the Indian foundry Ek Type, self-hosted in `home/fonts`. English and Hindi are drawn as one family, and a width axis runs from narrow to wide.
-
-- Wide and heavy (125, 800): headlines and the letters you knock over.
-- Narrow (75): words painted on the road and mileage boards, as real road lettering is.
-- Normal (100): reading text.
-- The name in the header widens with the car's speed.
-
-The service book uses a different handwriting for each owner: Homemade Apple, Nothing You Could Do, Reenie Beanie, Shadows Into Light, and Over the Rainbow for the note.
+**Anek**, by the Indian foundry Ek Type, self-hosted in `home/fonts`. English and Hindi are drawn as one family. The flight uses it at medium weight and normal width, and narrow for lettering on the hull and ship. `page.html` uses it wide and heavy for headlines.
 
 ## Avoid
 
