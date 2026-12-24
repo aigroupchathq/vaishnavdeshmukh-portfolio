@@ -25,34 +25,27 @@ But mechanical efficiency means nothing if the interaction feels hostile. Guided
 
 ---
 
-## 16 Selected Projects & Case Studies
+## Projects
 
-The portfolio distinguishes live products, source repositories, prototypes, and concept studies. Archived placeholders and generic starter repositories are not presented as finished projects.
+### Main work
 
-| # | Project | Area | Stage & links |
-|---|---|---|---|
-| **01** | **Predictive Ward Logistics Engine** | Health systems | Architecture concept / case study |
-| **02** | **The Unexplored Interior** | Attention & awareness | [Live experience](https://aigroupchathq.github.io/consciousness-mechanism/) · [Source](https://github.com/aigroupchathq/consciousness-mechanism) |
-| **03** | **iTHINK** | Attention & learning | [Source](https://github.com/aigroupchathq/iTHINKwip) |
-| **04** | **CivicFlow** | Civic systems | [Civic Infrastructure Triage source](https://github.com/aigroupchathq/civic-infrastructure-triage) |
-| **05** | **AI Script Studio** | Creative technology | Audio-workstation concept / case study |
-| **06** | **RoadTriage** | Civic infrastructure | [Civic Infrastructure Triage source](https://github.com/aigroupchathq/civic-infrastructure-triage) |
-| **07** | **The Observer** | Thought & awareness | [Live experience](https://itsyou.ai.studio/) · [Source](https://github.com/aigroupchathq/its-you-ai) |
-| **08** | **BabyCarl** | Ambient health systems | Concept / case study |
-| **09** | **GroupChat HQ** | Collaborative systems | Concept / case study |
-| **10** | **Rulers Language** | AI-guided work | [Live experience](https://aigroupchathq.github.io/rulers-language/) · [Source](https://github.com/aigroupchathq/rulers-language) |
-| **11** | **Datum ADAS** | Automotive systems | Prototype in development · [Source](https://github.com/aigroupchathq/datum-adas) |
-| **12** | **Checkmate** | Human connection | [Live product](https://aigroupchathq.github.io/velum-labs/) · [Source](https://github.com/aigroupchathq/velum-labs) |
-| **13** | **Vedic Tree OS** | Education systems | [Live product](https://aigroupchathq.github.io/vtsystem/) · [Source](https://github.com/aigroupchathq/vtsystem) |
-| **14** | **The Driver of God** | Interactive philosophy | [Source](https://github.com/aigroupchathq/the-driver-of-god) |
-| **15** | **Hidden Leaf Studio** | Creative tools | [Source](https://github.com/aigroupchathq/hidden-leaf-studio) |
-| **16** | **Datum Atelier** | Automotive product | [Live experience](https://datumatelier.uk/) · [Source](https://github.com/aigroupchathq/datum-intro) |
+| Project | What it is | Where it stands |
+|---|---|---|
+| **Datum Atelier** | A car's services, mileage and drives in one record that moves on with the car | App in development · [Site](https://datumatelier.uk/) · [Source](https://github.com/aigroupchathq/datum-intro) |
+| **Vedic Tree OS** | Operations for a school group with several campuses | Demo with sample data · [Demo](https://aigroupchathq.github.io/vtsystem/) · [Source](https://github.com/aigroupchathq/vtsystem) |
+| **Rulers Language** | A guide to giving AI clear instructions and checking the result | [Guide](https://aigroupchathq.github.io/rulers-language/) · [Source](https://github.com/aigroupchathq/rulers-language) |
+| **Hidden Leaf Studio** | A lyric tool for Hindi, Urdu and English | [Studio](https://aigroupchathq.github.io/hidden-leaf-studio/) · [Source](https://github.com/aigroupchathq/hidden-leaf-studio) |
 
----
+### In progress
 
-## Project stages
+- **CivicFlow**: shows duplicate road reports grouped by place. An interface study with sample data.
+- **Datum ADAS**: a calmer way to show a driver the gap ahead. Prototype.
+- **Checkmate**: compares what two people want from life. [Demo](https://aigroupchathq.github.io/velum-labs/) · [Source](https://github.com/aigroupchathq/velum-labs)
 
-The portfolio marks whether work is a live product, a prototype, or a concept study. Proposed explorations are not presented as active builds, published packages, or measured performance results. Follow the project links above for current demos and source code.
+### Experiments
+
+- **iTHINK**: a 3D brain beside short attention exercises. Brain model from [Neurotorium](https://neurotorium.org/tool/brain-atlas/), Lundbeck Foundation.
+- **The Driver of God**: an essay in English and Hindi. [Read](https://aigroupchathq.github.io/the-driver-of-god/) · [Source](https://github.com/aigroupchathq/the-driver-of-god)
 
 ---
 
@@ -67,7 +60,7 @@ The portfolio marks whether work is a live product, a prototype, or a concept st
 
 ## Technology Stack
 
-- **Frontend & Interface**: HTML5, Vanilla JavaScript (ES2022+), Tailwind CSS (3.4+), Lucide Icons, Canvas API, Web Audio API, Three.js WebGL.
+- **Home page**: plain HTML, CSS and JavaScript in `index.html` and `home/`. No build step.
 - **Backend & Serving**: Node.js HTTP runtime, Express, custom static streaming pipeline with MIME resolution and route normalization.
 - **Interactive Demos**: Dedicated sub-applications for `CivicFlow` municipal incident simulator and `iTHINK` 3D neuroanatomy dissection atlas.
 
