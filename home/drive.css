@@ -23,3 +23,5 @@ noscript{grid-row:2}
 #cap h1,#cap p{transition:opacity .17s ease,transform .32s cubic-bezier(.2,.8,.2,1)}#cap.out h1,#cap.out p{opacity:0;transform:translateY(8px)}
 @media(prefers-reduced-motion:reduce){#c,#cap h1,#cap p{transition:none}}
 @media(max-width:700px){body.race #odo{display:block}body.race header a{display:none}}
+@media(max-width:429px){#cap h1{font-size:21px}}
+@media(max-width:389px){header{gap:0 12px;font-size:14px}header b{font-size:15px}#cap{font-size:15px}#cap h1{font-size:20px}#li a{margin-right:14px}}

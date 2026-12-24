@@ -54,7 +54,7 @@ const CAPS = [
   [1222, 'iTHINK', 'You are not the thought. A 3D brain beside short attention exercises.', link('ithink/', 'Try it')],
   [1318, 'Let go of the wheel.', 'It isn’t yours on this stretch.', ''],
   [1408, 'The Driver of God', 'So who was driving? An essay in English and Hindi, on pride and self-will.', link('https://aigroupchathq.github.io/the-driver-of-god/', 'Read it')],
-  [1494, 'The road runs out here.', 'So does everything I’ve actually built.', ''],
+  [1486, 'The road runs out here.', 'So does everything I’ve actually built.', ''],
   [1540, 'Five red lights.', 'When they go out, go.', ''],
   [1604, 'Formula 1, but with rockets.', 'Not built yet. One day. Fly through the rings to go faster.', ''],
   [2030, 'Let Saturn throw you.', 'It does the work. You hold the line.', ''],
