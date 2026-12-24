@@ -6,7 +6,8 @@ Each project is a place that shows its problem: a hull whose service record wear
 
 - `path.js`: the route. Everything is placed by distance flown.
 - `sets.js`: the places. Planets are painted once by the graphics card, then reused.
-- `ship.js`: the ship.
+- `dragon.js`: the dragon you ride. Built in code and moved in the vertex shader; it folds its wings at speed and breathes fire at the start, at gates and on jumps.
+- `ship.js`: the Formula 1 rockets it races.
 - `main.js`: light and colour (`PLACES`), words (`CAPS`), camera moves (`SHOTS`), controls and the race.
 
 Speed comes first. `TIERS` in `main.js` sets three quality levels; the page times itself before take-off, picks one, and lowers it if frames run slow. Clouds and the black hole are painted small and blended in (`softLayer`). Check any new effect against that budget. `?full` forces the best picture and `?light` the lightest.
