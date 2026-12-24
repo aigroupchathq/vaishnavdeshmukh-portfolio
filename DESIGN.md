@@ -1,6 +1,10 @@
 # Portfolio design
 
-The home page is `index.html`, `home/home.css` and `home/home.js`.
+The home page is a drive: `index.html`, `home/drive.css` and `home/drive.js` (Three.js, no build step). `page.html` holds the same work as a page to read, for visitors who prefer it or can't run WebGL.
+
+In the drive, each project is a coloured world that makes you feel its problem: ink fades, paperwork swirls, fog lifts, words fall, reports pile up, the steering is taken away. Captions change with distance in `CAPS`; colours are in `WORLDS`.
+
+The rest of this file describes `page.html`.
 
 ## Principles
 
