@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from '../lib/BufferGeometryUtils.js';
+import { px } from './sets.js';
 import { NOISE, loft, canvasTex, clamp, mix, ease, rnd } from './gl.js';
 
 /* The dragon you ride. Nose at -z. Three skins (hide, horn, wing membrane), each one draw, all moved by the same few lines of vertex shader. */
@@ -75,6 +76,11 @@ const scales = canvasTex(256, 256, (x, w) => {
   for (let r = -1; r <= n * 2 + 1; r++) for (let i = -1; i <= n; i++) { const cx = (i + (r & 1 ? .5 : 0) + .5) * c, cy = r * c / 2, q = ((i + n) % n) * 7 + ((r + n * 2) % (n * 2)) * 3, l = 150 + rnd(q) * 60; x.beginPath(); x.moveTo(cx - c * .47, cy + c * .5); x.quadraticCurveTo(cx - c * .5, cy - c * .12, cx, cy - c * .42); x.quadraticCurveTo(cx + c * .5, cy - c * .12, cx + c * .47, cy + c * .5); x.closePath(); const g = x.createLinearGradient(0, cy - c * .42, 0, cy + c * .4); g.addColorStop(0, `rgb(${l + 40},${l + 40},${l + 40})`); g.addColorStop(.35, `rgb(${l},${l},${l})`); g.addColorStop(1, '#444'); x.fillStyle = g; x.fill(); x.strokeStyle = 'rgba(8,8,8,.85)'; x.lineWidth = 3; x.stroke(); }
 }, false); scales.wrapS = scales.wrapT = THREE.RepeatWrapping;
 
+/* what is inside it: coloured gas with a bright lane, and scattered stars */
+const INSIDE = /* glsl */`
+vec3 galaxy(vec3 q,float lane){float a=fbm3(q*.9),c=fbm3(q*1.9+9.),e=fbm3(q*4.2+c),d=smoothstep(.30,.85,a*.7+e*.3);vec3 g=mix(vec3(.003,.006,.022),vec3(.018,.050,.22),d);g+=vec3(.15,.03,.22)*smoothstep(.45,.85,c)*d;g+=vec3(.015,.13,.21)*smoothstep(.45,.9,e)*d;return g+vec3(.42,.27,.15)*lane*lane*d*d*.35;}
+vec3 starry(vec3 p,float keep){vec3 i=floor(p),f=fract(p),h=h33(i);float d=length(f-.25-h*.5),on=smoothstep(keep,1.,h13(i+3.7));return mix(vec3(.6,.78,1.3),vec3(1.3,1.,.8),h.x)*on*(exp(-d*d*260.)*3.+exp(-d*d*36.)*.28)*(.75+.25*sin(T*2.+h.y*40.));}`;
+
 const MOVE = /* glsl */`
 attribute float w,b;uniform float P,amp,base,tuck,turn,lift;varying float vB,vW;varying vec3 vP;
 vec3 move(vec3 p,inout vec3 n){
@@ -93,31 +99,40 @@ export function makeDragon({ sun, sunC, low = false }) {
   const u = { P: { value: 0 }, amp: { value: .4 }, base: { value: .1 }, tuck: { value: 0 }, turn: { value: 0 }, lift: { value: 0 }, heat: { value: 0 }, T: { value: 0 }, sun, sunC };
   const wear = (m, frag, glow) => { m.onBeforeCompile = s => { Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + MOVE).replace('#include <beginnormal_vertex>', 'vec3 objectNormal=vec3(normal);vec3 dp=move(position,objectNormal);vB=b;vW=w;vP=position;').replace('#include <begin_vertex>', 'vec3 transformed=dp;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vB,vW;varying vec3 vP;uniform float heat,T;uniform vec3 sun,sunC;' + NOISE).replace('#include <map_fragment>', '#include <map_fragment>\n' + frag).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + glow); }; m.customProgramCacheKey = () => frag + glow; return m; };
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vB,vW;varying vec3 vP;uniform float heat,T;uniform vec3 sun,sunC;' + NOISE + INSIDE).replace('#include <map_fragment>', '#include <map_fragment>\n' + frag).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + glow); }; m.customProgramCacheKey = () => frag + glow; return m; };
   const mats = {
-    /* oxblood back, bronze edges, pale plated belly; heat runs under the scales from chest to tail */
-    hide: wear(new THREE.MeshStandardMaterial({ map: scales, bumpMap: scales, bumpScale: 5, roughness: .44, metalness: .3 }), `
-      float sc=diffuseColor.r,old=noise(vP*2.3)*.6+noise(vP*7.)*.4;vec3 back=mix(vec3(.022,.008,.012),vec3(.26,.022,.018),smoothstep(.3,.8,old));back=mix(back,vec3(.62,.27,.09),smoothstep(.66,.98,sc)*.34);
-      float under=1.-smoothstep(.2,.38,vB),plate=smoothstep(0.,.16,abs(fract(vP.z*3.1)-.5)*2.);back=mix(back*(.35+sc*.95),vec3(.42,.25,.14)*(.3+.7*plate),under);diffuseColor.rgb=back;`, `
-      float seam=1.-smoothstep(.08,.42,sc),run=smoothstep(-3.6,-1.,vP.z)*smoothstep(7.,.5,vP.z),wave=.55+.45*sin(vP.z*1.5-T*5.);if(vW!=0.)run=smoothstep(.75,0.,abs(vW))*.5;
-      totalEmissiveRadiance+=vec3(1.,.2,.03)*heat*run*wave*(seam*2.6+under*(1.-plate)*3.);
-      float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.5);totalEmissiveRadiance+=rim*(sunC*.1+vec3(.05,.07,.12))*(1.-under*.5);`),
-    horn: wear(new THREE.MeshStandardMaterial({ roughness: .38, metalness: .05 }), `float ring=noise(vP*vec3(5.,16.,16.));diffuseColor.rgb=mix(vec3(.16,.09,.055),vec3(.72,.58,.40),.35+.5*ring);`, ''),
-    /* wing skin: thin enough for the sun to shine through, with veins that darken it */
-    skin: wear(new THREE.MeshStandardMaterial({ roughness: .5, metalness: .05, side: 2 }), `
-      float q=noise(vP*vec3(1.6,1.,1.6)+3.),v1=abs(noise(vP*vec3(3.2,1.,3.2)+q*2.)-.5),v2=abs(noise(vP*vec3(8.,1.,8.)+q*3.)-.5),vein=max(1.-smoothstep(0.,.05,v1),(1.-smoothstep(0.,.06,v2))*.5);diffuseColor.rgb=mix(vec3(.30,.05,.035),vec3(.55,.14,.06),q)*(1.-vein*.5);`, `
-      vec3 L=normalize((viewMatrix*vec4(sun,0.)).xyz);float through=pow(max(dot(-normal,L),0.),.8)*.9+pow(max(dot(-normalize(vViewPosition),L),0.),5.)*1.1;
-      totalEmissiveRadiance+=mix(vec3(1.,.2,.06),vec3(1.,.44,.14),q)*sunC*through*(1.-vein*.72)*.62+vec3(1.,.22,.04)*heat*(vein*.8+.06)*smoothstep(1.1,0.,abs(vW));`),
-    eye: wear(new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 1.7, .3) }), '', '')
+    /* the body is a window: dark hide, a galaxy drifting inside it, and light gathering along every edge */
+    hide: wear(new THREE.MeshStandardMaterial({ map: scales, bumpMap: scales, bumpScale: 4, roughness: .3, metalness: .5 }), `
+      float sc=diffuseColor.r;diffuseColor.rgb=vec3(.012,.016,.04)*(.3+sc);`, `
+      vec3 eye=normalize(vViewPosition);float edge=1.-abs(dot(normal,eye));vec3 q=vP*.36-eye*.9+vec3(0.,0.,T*.05);
+      float spine=smoothstep(.45,1.,vB),run=.55+.45*sin(vP.z*1.3-T*3.);vec3 gal=galaxy(q,spine);
+      totalEmissiveRadiance+=gal*(.78+heat*run*.9)*(.35+.8*sc)+(starry(q*3.4,.5)*3.+starry(q*8.+7.,.45)*1.6)*(1.-edge*.7);
+      totalEmissiveRadiance+=mix(vec3(.05,.13,.55),vec3(.55,.80,1.2),pow(edge,4.))*pow(edge,3.6)*(.35+sc*1.1)*(1.+heat*run*.6);
+      if(vW!=0.){float u=abs(vW)*11.,bead=exp(-pow((fract(u)-.5)*13.,2.))*smoothstep(.47,.55,abs(vW));totalEmissiveRadiance+=vec3(.20,.36,.85)*(.10+heat*.22)+vec3(.85,1.05,1.35)*bead*1.25;}`),
+    horn: wear(new THREE.MeshStandardMaterial({ roughness: .22, metalness: .2 }), `diffuseColor.rgb=vec3(.03,.045,.09);`, `
+      float edge=1.-abs(dot(normal,normalize(vViewPosition)));totalEmissiveRadiance+=vec3(.34,.52,1.)*(.025+pow(edge,2.6)*.95)*(1.+heat*.8);`),
+    /* wings: a sheet of nebula you can see through, thinning towards its free edge */
+    skin: wear(new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: 2 }), `
+      vec3 q=vP*.30+vec3(T*.02,0.,T*.06);float cloud=fbm3(vP*.75+vec3(0.,0.,-T*.12)),fil=1.-abs(fbm3(vP*1.1+20.)*2.-1.);fil=smoothstep(.93,1.,fil);float u=clamp(abs(vW),0.,1.);
+      vec3 gal=galaxy(q*2.1,1.-u*.7);vec3 st=starry(vec3(vP.x,vP.y*.2,vP.z)*1.5+3.,.5)*3.2+starry(vec3(vP.x,vP.y*.2,vP.z)*3.6,.42)*1.6;
+      diffuseColor.rgb=gal*(1.7+heat*1.1)+fil*vec3(.10,.22,.62)*.55*(1.+heat)+st;diffuseColor.a=clamp(.48+cloud*.38+dot(st,vec3(.2)),0.,.94);`, ''),
+    eye: new THREE.MeshBasicMaterial({ color: new THREE.Color(5.5, 2.9, .7) })
   };
-  mats.eye.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + MOVE).replace('#include <begin_vertex>', 'vec3 nn=vec3(0.,1.,0.);vec3 transformed=move(position,nn);vB=b;vW=w;vP=position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <opaque_fragment>', 'vec2 e=vec2((vP.z+4.985)*14.,(vP.y-1.185)*20.);float slit=smoothstep(.10,.2,abs(e.x+e.y*.15));outgoingLight*=slit*(1.1-dot(e,e)*.55);\n#include <opaque_fragment>'); };
-  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: 2 }); depth.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + MOVE).replace('#include <begin_vertex>', 'vec3 nn=vec3(0.,1.,0.);vec3 transformed=move(position,nn);vB=b;vW=w;vP=position;'); };
-  for (const k in geo) { const m = new THREE.Mesh(geo[k], mats[k]); m.frustumCulled = false; m.castShadow = k !== 'eye'; m.receiveShadow = k === 'hide' || k === 'skin'; m.customDepthMaterial = depth; body.add(m); }
+  mats.eye.onBeforeCompile = s => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + MOVE).replace('#include <begin_vertex>', 'vec3 nn=vec3(0.,1.,0.);vec3 transformed=move(position,nn);vB=b;vW=w;vP=position;'); };
+  { const wing = mats.skin.onBeforeCompile; mats.skin.onBeforeCompile = s => { wing(s); s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=dp;').replace('vec3 transformed=dp;', 'vec3 nn=vec3(0.,1.,0.);vec3 transformed=move(position,nn);vB=b;vW=w;vP=position;'); }; }
+  for (const k in geo) { const m = new THREE.Mesh(geo[k], mats[k]); m.frustumCulled = false; m.renderOrder = k === 'skin' ? 7 : 6; body.add(m); }
 
-  /* fire: three crossed sheets of turbulent flame, thrown forward from the jaws */
-  const fu = { T: u.T, k: { value: 0 } }, fire = new THREE.Group(), fm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, blending: THREE.AdditiveBlending, uniforms: fu, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform float T,k;varying vec2 vUv;${NOISE}void main(){float l=vUv.y,x=(vUv.x-.5)*2.;float n=fbm3(vec3(x*2.2,l*5.-T*7.,T*1.3)),m=noise(vec3(x*7.,l*13.-T*13.,T*2.));float wide=mix(.05,.62,pow(l,1.1));float d=1.-smoothstep(.2,1.,abs(x+(n-.5)*l*1.1)/wide);d*=smoothstep(k*1.15,k*.35,l+(n-.5)*.4)*smoothstep(0.,.03,l);d=clamp(d*(n*1.7+m*.7-.42),0.,1.)*(1.-l*.45);vec3 c=mix(vec3(1.,.13,.02),vec3(1.,.42,.09),smoothstep(.1,.65,d));c=mix(c,vec3(1.,.8,.5),smoothstep(.6,1.,d)*(1.-l*.8));gl_FragColor=vec4(c*d*d*1.55*min(1.,k*3.),1.);}` });
+  /* it sheds stars: motes that start on the skin and are left behind */
+  {
+    const n = low ? 900 : 2600, p = [], w = [], b = [], z = []; for (let i = 0; i < n; i++) { const src = rnd(i + .1) < .72 ? geo.skin : geo.hide, a = src.attributes, j = Math.floor(rnd(i + .37) * a.position.count); p.push(a.position.getX(j) + (rnd(i + .5) - .5) * .3, a.position.getY(j), a.position.getZ(j) + (rnd(i + .6) - .5) * .3); w.push(a.w.getX(j)); b.push(1); z.push(rnd(i + .83)); }
+    const q = new THREE.BufferGeometry(); for (const [k, a, l] of [['position', p, 3], ['w', w, 1], ['b', b, 1], ['z', z, 1]]) q.setAttribute(k, new THREE.Float32BufferAttribute(a, l));
+    const m = new THREE.Points(q, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...u, px }, vertexShader: `${MOVE}attribute float z;uniform float T,heat,px;varying vec3 vC;void main(){vec3 nn=vec3(0.,1.,0.);float l=fract(z*7.3+T*(.16+z*.16));vec3 p=move(position,nn);p+=vec3(sin(z*91.+T*.7)*.9,cos(z*57.+T*.5)*.8,0.)*l;p.z+=l*l*(5.+heat*9.);vB=b;vW=w;vP=position;float s=step(.93,fract(z*31.7));vC=mix(vec3(.35,.55,1.2),vec3(1.1,.85,.6),step(.8,fract(z*17.)))*(1.-l)*smoothstep(0.,.08,l)*(1.1+s*2.6+heat);vec4 m=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=clamp((.9+s*1.5)*px*42./-m.z,1.2,px*9.);}`, fragmentShader: 'varying vec3 vC;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vC*(smoothstep(.5,0.,d)*.6+exp(-d*d*50.)),1.);}' })); m.frustumCulled = false; m.renderOrder = 8; body.add(m);
+  }
+
+  /* fire: three crossed sheets of burning starlight, thrown forward from the jaws */
+  const fu = { T: u.T, k: { value: 0 } }, fire = new THREE.Group(), fm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, blending: THREE.AdditiveBlending, uniforms: fu, vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `uniform float T,k;varying vec2 vUv;${NOISE}void main(){float l=vUv.y,x=(vUv.x-.5)*2.;float n=fbm3(vec3(x*2.2,l*5.-T*7.,T*1.3)),m=noise(vec3(x*7.,l*13.-T*13.,T*2.));float wide=mix(.05,.62,pow(l,1.1));float d=1.-smoothstep(.2,1.,abs(x+(n-.5)*l*1.1)/wide);d*=smoothstep(k*1.15,k*.35,l+(n-.5)*.4)*smoothstep(0.,.03,l);d=clamp(d*(n*1.7+m*.7-.42),0.,1.)*(1.-l*.45);vec3 c=mix(vec3(.08,.14,.85),vec3(.25,.55,1.3),smoothstep(.1,.65,d));c=mix(c,vec3(.85,1.,1.25),smoothstep(.6,1.,d)*(1.-l*.8));gl_FragColor=vec4(c*d*d*1.55*min(1.,k*3.),1.);}` });
   for (let i = 0; i < 3; i++) { const q = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 13).translate(0, 6.5, 0), fm); q.rotation.y = i * Math.PI / 3; q.frustumCulled = false; fire.add(q); } fire.rotation.x = -Math.PI / 2 - .04; fire.position.set(0, .8, -6.2); fire.visible = false; body.add(fire);
-  const glow = new THREE.PointLight('#ff7a30', 0, 26, 1.6); glow.position.set(0, 1, -8); body.add(glow);
+  const glow = new THREE.PointLight('#6f9bff', 0, 26, 1.6); glow.position.set(0, 1, -8); body.add(glow);
 
   const tip = V(0, 0, 0); let breath = 0;
   g.userData = {

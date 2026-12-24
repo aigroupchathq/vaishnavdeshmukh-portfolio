@@ -6,7 +6,7 @@ Each project is a place that shows its problem: a hull whose service record wear
 
 - `path.js`: the route. Everything is placed by distance flown.
 - `sets.js`: the places. Planets are painted once by the graphics card, then reused.
-- `dragon.js`: the dragon you ride. Built in code and moved in the vertex shader; it folds its wings at speed and breathes fire at the start, at gates and on jumps.
+- `dragon.js`: the dragon you ride. Mostly darkness, with galaxies and stars inside it, a thin bright outline and gold eyes; keep it from going pink or milky. Built in code and moved in the vertex shader; it folds its wings at speed and breathes fire at the start, at gates and on jumps.
 - `ship.js`: the Formula 1 rockets it races.
 - `main.js`: light and colour (`PLACES`), words (`CAPS`), camera moves (`SHOTS`), controls and the race.
 
