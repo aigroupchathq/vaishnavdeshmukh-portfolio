@@ -28,7 +28,14 @@ The rest of this file describes `page.html`.
 
 ## Type
 
-Schibsted Grotesk, self-hosted in `home/fonts`. Headlines 700 with tight tracking, body 400 at 18px.
+**Anek**, by the Indian foundry Ek Type, self-hosted in `home/fonts`. English and Hindi are drawn as one family, and a width axis runs from narrow to wide.
+
+- Wide and heavy (125, 800): headlines and the letters you knock over.
+- Narrow (75): words painted on the road and mileage boards, as real road lettering is.
+- Normal (100): reading text.
+- The name in the header widens with the car's speed.
+
+The service book uses a different handwriting for each owner: Homemade Apple, Nothing You Could Do, Reenie Beanie, Shadows Into Light, and Over the Rainbow for the note.
 
 ## Avoid
 

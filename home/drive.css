@@ -1,16 +1,24 @@
-@font-face{font-family:"Schibsted Grotesk";src:url(fonts/schibsted-grotesk-latin-wght-normal.woff2) format("woff2");font-weight:400 900;font-display:swap}
-@font-face{font-family:Caveat;src:url(fonts/caveat-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+/* Anek, by Ek Type: one Indian family for English and Hindi, with a width axis from narrow to wide */
+@font-face{font-family:Anek;src:url(fonts/anek-latin.woff2) format("woff2");font-weight:100 800;font-stretch:75% 125%;font-display:swap;unicode-range:U+0000-024F,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:Anek;src:url(fonts/anek-hindi.woff2) format("woff2");font-weight:100 800;font-stretch:75% 125%;font-display:swap;unicode-range:U+0900-097F,U+200C-200D}
+@font-face{font-family:"Homemade Apple";src:url(fonts/hand-homemade-apple.woff2) format("woff2")}
+@font-face{font-family:"Nothing You Could Do";src:url(fonts/hand-nothing-you-could-do.woff2) format("woff2")}
+@font-face{font-family:"Reenie Beanie";src:url(fonts/hand-reenie-beanie.woff2) format("woff2")}
+@font-face{font-family:"Shadows Into Light";src:url(fonts/hand-shadows-into-light.woff2) format("woff2")}
+@font-face{font-family:"Over the Rainbow";src:url(fonts/hand-over-the-rainbow.woff2) format("woff2")}
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
-body{--ink:#fff;--sky:#d8364a;--g:clamp(16px,3vw,40px);background:var(--sky);color:var(--ink);font:17px/1.4 "Schibsted Grotesk",Helvetica,Arial,sans-serif;transition:color .5s;-webkit-user-select:none;user-select:none;display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr);height:100dvh}
-#c{grid-row:3;width:100%;height:100%;min-height:0;display:block;touch-action:none;outline:0;cursor:grab}#c:active{cursor:grabbing}
-header{grid-row:1;display:flex;gap:0 24px;align-items:center;padding:4px var(--g) 0;white-space:nowrap}header b{margin-right:auto}
+body{--ink:#fff;--sky:#d8364a;--g:clamp(16px,3vw,40px);background:var(--sky);color:var(--ink);font:450 17px/1.4 Anek,"Trebuchet MS",sans-serif;transition:color .5s;-webkit-user-select:none;user-select:none;display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr);height:100dvh}
+#c{grid-row:3;width:100%;height:100%;min-height:0;display:block;touch-action:none;outline:0;cursor:grab;transition:opacity .28s ease}#c.away{opacity:0}#c:active{cursor:grabbing}
+header{grid-row:1;display:flex;gap:0 24px;align-items:center;padding:4px var(--g) 0;white-space:nowrap}header b{margin-right:auto;font-weight:800;font-size:18px;letter-spacing:-.01em}
 a,button{color:inherit;font:inherit;background:none;border:0;padding:10px 0;min-height:44px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px;cursor:pointer}a:hover,button:hover{text-decoration-thickness:3px}
 :focus-visible{outline:3px solid currentColor;outline-offset:-3px}#c:focus-visible{outline:0}
 #cap{grid-row:2;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:0 5vw;align-content:start;padding:6px var(--g) 10px;height:clamp(104px,9.5vw,132px)}
-#cap h1{grid-row:1/3;margin:0;font-size:clamp(28px,3.9vw,56px);line-height:1;letter-spacing:-.04em;font-weight:800;text-wrap:balance}
+#cap h1{grid-row:1/3;margin:0;font-size:clamp(24px,3.1vw,46px);line-height:1;letter-spacing:-.022em;font-weight:800;font-stretch:125%;text-wrap:balance}
 #cap p{margin:0;max-width:44ch}#li a{font-weight:600;margin-right:20px;display:inline-block;min-height:0;padding:8px 0}
 #odo{font-weight:800;font-variant-numeric:tabular-nums}
 #nav{grid-row:4;display:flex;gap:0 24px;padding:4px var(--g);overflow-x:auto;scrollbar-width:none}#nav::-webkit-scrollbar{display:none}
-#nav button{white-space:nowrap;text-decoration:none;font-weight:500}#nav button[aria-current=true]{font-weight:800;text-decoration:underline;text-decoration-thickness:3px}
+#nav button{white-space:nowrap;text-decoration:none;font-weight:500}#nav button[aria-current=true]{font-weight:750;text-decoration:underline;text-decoration-thickness:3px}
 noscript{grid-row:2}
-@media(max-width:700px){#odo{display:none}header{gap:0 16px;font-size:15px}#cap{display:block;height:172px;font-size:16px;padding-top:2px}#cap h1{margin-bottom:6px;font-size:28px}}
+@media(max-width:700px){#odo{display:none}header{gap:0 16px;font-size:15px}#cap{display:block;height:172px;font-size:16px;padding-top:2px}#cap h1{margin-bottom:8px;font-size:24px}}
+#cap h1,#cap p{transition:opacity .17s ease,transform .32s cubic-bezier(.2,.8,.2,1)}#cap.out h1,#cap.out p{opacity:0;transform:translateY(8px)}
+@media(prefers-reduced-motion:reduce){#c,#cap h1,#cap p{transition:none}}

@@ -15,12 +15,15 @@
 <meta property="og:image" content="https://aigroupchathq.github.io/vaishnavdeshmukh-portfolio/home/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23b31e30' d='M0 0h32v32H0z'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='4' d='m8 9 8 15 8-15'/%3E%3C/svg%3E">
+<link rel="preload" href="home/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="home/drive.css">
 <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+<link rel="modulepreload" href="three.module.min.js">
+<link rel="modulepreload" href="home/drive.js">
 </head>
 <body>
-<canvas id="c" tabindex="0" aria-label="A road through Vaishnav's projects. Hold the up arrow to drive, left and right to steer. The same work is available as a page."></canvas>
-<header><b>Vaishnav Deshmukh</b><span id="odo" aria-hidden="true"></span><a href="page.html">Read it as a page</a><button id="snd" type="button" aria-pressed="false">Sound off</button></header>
+<canvas id="c" class="away" tabindex="0" aria-label="A road through Vaishnav's projects. Hold the up arrow to drive, left and right to steer. The same work is available as a page."></canvas>
+<header><b id="name">Vaishnav Deshmukh</b><span id="odo" aria-hidden="true"></span><a href="page.html">Read it as a page</a><button id="snd" type="button" aria-pressed="false">Sound off</button></header>
 <main id="cap" aria-live="polite"><h1 id="ti">I design software. Drive through it.</h1><p id="tx">Hold anywhere, or the up arrow.</p><p id="li"></p></main>
 <nav id="nav" aria-label="Jump to a project"></nav>
 <noscript><p><a href="page.html">Read the portfolio as a page</a></p></noscript>

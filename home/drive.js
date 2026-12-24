@@ -9,6 +9,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ramp = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;
+const ease = (rate, dt) => 1 - Math.exp(-rate * dt); // same feel at any frame rate
 
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
@@ -43,7 +44,8 @@ const CAPS = [
   [604, 'Say what you mean.', 'Each clear instruction lifts the fog.', ''],
   [690, 'Rulers Language', 'A free guide to directing AI, and checking what it gives back.', link('https://aigroupchathq.github.io/rulers-language/', 'Use it')],
   [748, 'Go on. Hit the word.', 'Kainaat: the universe, the whole created world.', ''],
-  [806, 'It leaves a rhyme behind.', 'Zaat: self, being, essence.', ''],
+  [802, 'कायनात', 'The same word, in its own letters.', ''],
+  [828, 'It leaves a rhyme behind.', 'Zaat: self, being, essence.', ''],
   [858, 'Hidden Leaf Studio', 'Jazbaat: emotions, strongly felt. A lyric tool for Hindi, Urdu and English words.', link('https://aigroupchathq.github.io/hidden-leaf-studio/', 'Write something')],
   [966, 'Everyone reports the pothole.', 'Every report becomes another ticket.', ''],
   [1052, 'CivicFlow', 'Twelve reports, one pothole, one crew. An interface study with sample data.', link('civicflow.html', 'Open it')],
@@ -98,8 +100,8 @@ ribbon(-80, END + 260, ROAD, .02, roadMat);
 }
 
 /* ---------- lettering drawn to textures ---------- */
-await Promise.all(['800 40px "Schibsted Grotesk"', '700 40px Caveat'].map(f => document.fonts.load(f))).catch(() => {});
-function label(text, { w = 1024, h = 256, bg = null, fg = '#fff', size = 100, font = '800 {}px "Schibsted Grotesk"', align = 'center', alpha = 1 } = {}) {
+await Promise.all(['800 expanded 40px Anek', '700 condensed 40px Anek', '40px "Homemade Apple"', '40px "Nothing You Could Do"', '40px "Reenie Beanie"', '40px "Shadows Into Light"', '40px "Over the Rainbow"'].map(f => document.fonts.load(f))).catch(() => {});
+function label(text, { w = 1024, h = 256, bg = null, fg = '#fff', size = 100, font = '800 expanded {}px Anek', align = 'center', alpha = 1 } = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
   if (bg) { x.fillStyle = bg; x.fillRect(0, 0, w, h); }
   const lines = text.split('\n'); x.font = font.replace('{}', size);
@@ -138,16 +140,17 @@ const car = new THREE.Group(), body = new THREE.Group(), wheels = [], steerers =
 /* ---------- letters you can knock over ---------- */
 const blocks = [];
 const font = await new Promise((ok, no) => new FontLoader().load(new URL('./fonts/letters.json', import.meta.url).href, ok, undefined, no));
-function word(text, s, size, color, extra = 0) {
+function word(text, s, size, color, space = .1) {
   const mat = new THREE.MeshStandardMaterial({ color, roughness: .6 }), parts = [...text].map(ch => { const g = new TextGeometry(ch, { font, size, depth: size * .32, curveSegments: 5, bevelEnabled: true, bevelSize: size * .012, bevelThickness: size * .02, bevelSegments: 1 }); g.computeBoundingBox(); const b = g.boundingBox, w = b.max.x - b.min.x; g.translate(-(b.min.x + b.max.x) / 2, -(b.min.y + b.max.y) / 2, -(b.min.z + b.max.z) / 2); return { g, w, h: b.max.y - b.min.y }; });
-  const gap = size * .1, total = parts.reduce((a, p) => a + p.w + gap, -gap); let x = -total / 2;
+  const gap = size * space, total = parts.reduce((a, p) => a + p.w + gap, -gap); let x = -total / 2;
   for (const p of parts) {
-    const m = new THREE.Mesh(p.g, mat); shade(m, true, true); add(m, s, x + p.w / 2, p.h / 2 + extra); x += p.w + gap;
+    const m = new THREE.Mesh(p.g, mat); shade(m, true, true); add(m, s, x + p.w / 2, p.h / 2); x += p.w + gap;
     blocks.push({ m, w: p.w, h: p.h, s, home: m.position.clone(), rot: m.quaternion.clone(), v: new THREE.Vector3(), a: new THREE.Vector3(), hit: false, note: blocks.length });
   }
 }
-word('VAISHNAV', 32, 2.5, '#ffffff');
-word('KAINAAT', 792, 3, '#140d08'); word('ZAAT', 844, 3.6, '#140d08'); word('JAZBAAT', 900, 3, '#140d08');
+word('VAISHNAV', 32, 2.35, '#ffffff');
+word('KAINAAT', 786, 2.7, '#140d08'); word('\uE000\uE001\uE002\uE003', 814, 4.4, '#ffffff', 0); // कायनात, one block per letter
+word('ZAAT', 848, 3.4, '#140d08'); word('JAZBAAT', 900, 2.7, '#140d08');
 
 /* ---------- 1 Datum: the road is the service book ---------- */
 {
@@ -155,27 +158,29 @@ word('KAINAAT', 792, 3, '#140d08'); word('ZAAT', 844, 3.6, '#140d08'); word('JAZ
   x.fillStyle = '#efe6cf'; x.fillRect(0, 0, 256, 256); x.fillStyle = '#8fa9c4'; x.fillRect(0, 120, 256, 5); x.fillStyle = '#d9707a'; x.fillRect(26, 0, 3, 256);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, 26); t.anisotropy = 8;
   ribbon(84, 232, 8.4, .05, new THREE.MeshLambertMaterial({ map: t }));
-  const hand = { font: '700 {}px Caveat', fg: '#1d2f66', size: 200, h: 440 };
-  onRoad('12.4.96\nOil + filter', 108, 14.5, 17, hand);
-  onRoad('3.3.99\nClutch, Le Mans trip', 134, 15, 17, { ...hand, alpha: .72 });
-  onRoad('11.03\nBrakes all round', 160, 14.5, 17, { ...hand, alpha: .45 });
-  onRoad('Timing belt + pump, 64,2', 185, 15, 13, { ...hand, h: 300, alpha: .22 });
-  onRoad('receipt in glovebox?', 211, 14, 12, { ...hand, h: 260, fg: '#c0182b', alpha: .85 });
+  /* four owners, four handwritings */
+  const hand = (family, size, more) => ({ font: `400 {}px "${family}"`, fg: '#1d2f66', size, h: 440, ...more });
+  onRoad('12.4.96\nOil + filter', 108, 14.5, 17, hand('Homemade Apple', 135));
+  onRoad('3.3.99\nClutch, Le Mans trip', 134, 15, 17, hand('Nothing You Could Do', 170, { fg: '#23232b', alpha: .74 }));
+  onRoad('11.03\nBrakes all round', 160, 14.5, 17, hand('Reenie Beanie', 235, { alpha: .5 }));
+  onRoad('Timing belt + pump, 64,2', 185, 15, 13, hand('Shadows Into Light', 190, { h: 300, alpha: .26 }));
+  onRoad('receipt in glovebox?', 211, 14, 12, hand('Over the Rainbow', 170, { h: 260, fg: '#c0182b', alpha: .88 }));
   const tyre = new THREE.TorusGeometry(1, .42, 10, 22).rotateX(Math.PI / 2), tm = lambert('#1c1014');
   [[92, 13], [120, -14], [144, 13], [170, -13], [196, 14], [222, -13]].forEach(([s, l], i) => { for (let k = 0; k < 2 + i % 3; k++) add(shade(new THREE.Mesh(tyre, tm)), s, l + (k % 2) * .16, .42 + k * .82); });
   ribbon(236, 312, .22, .06, new THREE.MeshBasicMaterial({ color: '#ffffff' }));
-  [['61,380', 'Change of keeper', 250, 1], ['62,905', 'Annual service', 270, -1], ['64,210', 'Timing belt, water pump', 290, 1]].forEach(([m, d, s, k]) => board(label(m + '\n' + d, { bg: '#0a0a0c', size: 110 }), 7.4, 2.6, s, k * 9.6, 1.4));
+  [['61,380', 'Change of keeper', 250, 1], ['62,905', 'Annual service', 270, -1], ['64,210', 'Timing belt, water pump', 290, 1]].forEach(([m, d, s, k]) => board(label(m + '\n' + d, { bg: '#0a0a0c', size: 150, h: 360, font: '700 condensed {}px Anek' }), 7.4, 2.6, s, k * 9.6, 1.4));
 }
 
 /* ---------- 2 Vedic Tree: a storm that sorts itself ---------- */
-const papers = [];
+const papers = []; let paperMesh; const PO = new THREE.Object3D();
 {
   const geo = new THREE.BoxGeometry(1.5, .05, 2.05), tints = ['#ffffff', '#ffe9a8', '#ffc4b8', '#c9f0de'], heads = ['Admissions', 'Attendance', 'Operations', 'Finance'];
+  paperMesh = new THREE.InstancedMesh(geo, lambert('#fff'), 132); paperMesh.castShadow = true; paperMesh.frustumCulled = false; paperMesh.visible = false; scene.add(paperMesh);
   for (let i = 0; i < 132; i++) {
-    const m = shade(new THREE.Mesh(geo, lambert(tints[i % 4]))), q = i % 4, k = Math.floor(i / 4), r = n => { const v = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
+    paperMesh.setColorAt(i, new THREE.Color(tints[i % 4])); const q = i % 4, k = Math.floor(i / 4), r = n => { const v = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
     const from = new THREE.Object3D(), to = new THREE.Object3D();
     place(from, 352 + r(1) * 78, (r(2) - .5) * 24, 1.8 + r(3) * 9); place(to, 446, (q < 2 ? -1 : 1) * (8.2 + (q % 2) * 4), .1 + k * .09);
-    m.position.copy(from.position); papers.push({ m, from: from.position, to: to.position, ry: to.rotation.y, r1: r(4) * 6, r2: r(5) * 6, d: r(6) * .3 }); scene.add(m);
+    papers.push({ from: from.position, to: to.position, ry: to.rotation.y, r1: r(4) * 6, r2: r(5) * 6, d: r(6) * .3 });
   }
   heads.forEach((h, q) => board(label(h, { bg: '#0b342b', fg: '#ffe9a8', size: 170, h: 220 }), 3.7, .85, 449.5, (q < 2 ? -1 : 1) * (8.2 + (q % 2) * 4), 3.7, '#0b342b'));
   const tex = await new THREE.TextureLoader().loadAsync(new URL('./school-1100.webp', import.meta.url).href).catch(() => null);
@@ -188,7 +193,7 @@ const GATES = [[622, 'Know the terrain'], [650, 'Name the choice'], [678, 'Set t
   onRoad('?', 566, 7, 8, { w: 512, h: 512, size: 520, fg: '#ffffff', alpha: .8 }); onRoad('?', 594, 7, 8, { w: 512, h: 512, size: 520, fg: '#ffffff', alpha: .55 });
   GATES.forEach(([s, t]) => board(label(t, { bg: '#160b33', size: 130, h: 230 }), 14.4, 3.2, s, 0, 5.4, '#160b33'));
   const bar = new THREE.Mesh(new THREE.PlaneGeometry(ROAD * 2 - .8, 1.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#fff' })); add(bar, 716, 0, .06);
-  onRoad('STOP', 709, 8.4, 8, { w: 512, h: 512, size: 250 });
+  onRoad('STOP', 709, 8.4, 8, { w: 512, h: 512, size: 330, font: '800 condensed {}px Anek' });
 }
 
 /* ---------- 5 CivicFlow: twelve pins, one pothole ---------- */
@@ -206,7 +211,7 @@ const tallyBoard = board(tally[0], 11, 3.6, 1046, 0, 6, '#0d2a33'), tallyMat = t
 const brain = new THREE.Group(), tilt = new THREE.Group(); tilt.add(brain); add(tilt, 1236, 0, 14.5); tilt.rotateX(.5); brain.rotation.y = 1.9; const thoughts = [];
 new GLTFLoader().load(new URL('../ithink/models/neurotorium/brain.glb', import.meta.url).href, g => {
   const o = g.scene; o.traverse(m => { if (m.isMesh) m.material = new THREE.MeshStandardMaterial({ color: '#ff9fb4', roughness: .55 }); });
-  const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), k = 22 / Math.max(...b.getSize(new THREE.Vector3()).toArray()); o.position.copy(c).multiplyScalar(-k); o.scale.setScalar(k); brain.add(o);
+  const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), k = 22 / Math.max(...b.getSize(new THREE.Vector3()).toArray()); o.position.copy(c).multiplyScalar(-k); o.scale.setScalar(k); brain.add(o); renderer.compile(o, cam, scene);
 });
 ['Did I lock the door?', 'They saw that.', 'I’m behind.', 'What if it fails?', 'Say something clever.', 'I should reply.', 'Not good enough.', 'Remember this.'].forEach((t, i) => {
   const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: label(t, { h: 200, size: 120, fg: ['#9fe6e0', '#ffe27a', '#ffffff', '#c9b3ff'][i % 4] }), transparent: true, depthWrite: false })); g.scale.set(8.6, 1.7, 1); g.visible = false; scene.add(g); thoughts.push({ g, s: 1144 + i * 13, i });
@@ -215,10 +220,10 @@ new GLTFLoader().load(new URL('../ithink/models/neurotorium/brain.glb', import.m
 /* ---------- 7 The Driver of God ---------- */
 const orb = new THREE.Group(); add(orb, 1486, 0, 17);
 orb.add(new THREE.Mesh(new THREE.CircleGeometry(24, 72), new THREE.MeshBasicMaterial({ color: '#1b1d2a', fog: false })), new THREE.Mesh(new THREE.RingGeometry(26, 27, 90), new THREE.MeshBasicMaterial({ color: '#ff4a0a', fog: false, side: 2 })), new THREE.Mesh(new THREE.RingGeometry(30, 30.4, 90), new THREE.MeshBasicMaterial({ color: '#1a0f08', fog: false, side: 2 })));
-onRoad('Who is', 1366, 9, 6, { fg: '#fff6e6', size: 280, h: 420 }); onRoad('driving?', 1376, 9, 6, { fg: '#fff6e6', size: 260, h: 420 });
+onRoad('Who is', 1366, 9, 6, { fg: '#fff6e6', size: 400, h: 420, font: '800 condensed {}px Anek' }); onRoad('driving?', 1376, 9, 6, { fg: '#fff6e6', size: 400, h: 420, font: '800 condensed {}px Anek' });
 
 /* ---------- 8 arrival ---------- */
-word('HELLO', 1596, 4.4, '#b31e30');
+word('HELLO', 1596, 3.8, '#b31e30');
 
 /* ---------- input ---------- */
 const keys = {}, ptr = { on: false, x: 0 }; let touched = false, wheelPush = 0;
@@ -242,23 +247,37 @@ function note(i, v = .16) { if (!loud || !ac) return; const o = ac.createOscilla
 
 /* ---------- jumping between projects ---------- */
 $('nav').innerHTML = STOPS.map(([n], i) => `<button type="button" data-i="${i}">${n}</button>`).join('');
-$('nav').onclick = e => { const b = e.target.closest('button'); if (b) { jump(STOPS[b.dataset.i][1] + (+b.dataset.i ? 4 : 0)); canvas.focus(); } };
-let s = 0, v = 0, lat = 0, steer = 0, bump = 0, bv = 0, inHole = false, shownCap = -1, shownStop = -1, shownTally = -1, camS = 0, camLat = 0;
+$('nav').onclick = e => { const b = e.target.closest('button'); if (b) { travel(STOPS[b.dataset.i][1]); canvas.focus({ preventScroll: true }); } };
+let pedal = 0, turnNow = 0, pitch = 0, roll = 0;
+let s = 0, v = 0, lat = 0, steer = 0, bump = 0, bv = 0, inHole = false, shownCap = -1, shownStop = -1, shownTally = -1, camLat = 0, camS = 0;
 const resetBlocks = () => { for (const b of blocks) if (b.hit) { b.hit = false; b.m.position.copy(b.home); b.m.quaternion.copy(b.rot); b.v.set(0, 0, 0); b.a.set(0, 0, 0); } };
-function jump(to) { touched = true; s = camS = to; v = 0; lat = camLat = 0; wheelPush = 0; resetBlocks(); setWorld(); }
+let going = 0;
+function travel(to) {                                      // dissolve, then roll into the next world
+  if (calm) return jump(to);
+  clearTimeout(going); touched = true; canvas.classList.add('away');
+  going = setTimeout(() => { jump(Math.max(0, to - (to ? 14 : 0))); v = to ? 15 : 0; canvas.classList.remove('away'); }, 280);
+}
+function jump(to) { touched = true; s = to; v = 0; lat = camLat = 0; wheelPush = pedal = steer = turnNow = pitch = 0; resetBlocks(); }
 
 /* ---------- world colour follows the car ---------- */
-const tmp = new THREE.Color();
-function setWorld() {
-  let i = 0; while (i < WORLDS.length - 1 && s > WORLDS[i + 1].s - 12) i++;
-  const a = WORLDS[Math.max(0, i - 1)], b = WORLDS[i], t = i ? ramp(s, b.s - 12, b.s + 12) : 1;
-  scene.background.lerpColors(a.sky, b.sky, t); scene.fog.color.copy(scene.background); groundMat.color.lerpColors(a.ground, b.ground, t); roadMat.color.lerpColors(a.road, b.road, t); kerbMat.color.lerpColors(a.kerb, b.kerb, t);
-  let far = mix(a.fog, b.fog, t); if (i === 2) far = mix(far, 190, (ramp(s, 612, 626) + ramp(s, 640, 654) + ramp(s, 668, 682)) / 3); if (i === 3) far = mix(190, b.fog, t);
-  scene.fog.far = far; scene.fog.near = far * .32; amb.color.copy(tmp.set('#ffffff').lerp(scene.background, .25));
-  document.body.style.setProperty('--ink', (t > .5 ? b : a).ink);
-  document.body.style.setProperty('--sky', '#' + scene.background.getHexString());
+const tmp = new THREE.Color(), goal = { sky: new THREE.Color(), ground: new THREE.Color(), road: new THREE.Color(), kerb: new THREE.Color(), fog: 190 }, BLEND = 24;
+let inkNow = '', skyNow = '', capTimer = 0;
+function setCaption(c) {
+  const put = () => { $('ti').textContent = CAPS[c][1]; $('ti').lang = /[\u0900-\u097f]/.test(CAPS[c][1]) ? 'hi' : 'en-GB'; $('tx').textContent = CAPS[c][2]; $('li').innerHTML = CAPS[c][3]; $('cap').classList.remove('out'); };
+  clearTimeout(capTimer); if (shownCap < 0 || calm) put(); else { $('cap').classList.add('out'); capTimer = setTimeout(put, 170); } shownCap = c;
+}
+function setWorld(k = 1) {
+  let i = 0; while (i < WORLDS.length - 1 && s > WORLDS[i + 1].s - BLEND) i++;
+  const a = WORLDS[Math.max(0, i - 1)], b = WORLDS[i], t = i ? ramp(s, b.s - BLEND, b.s + BLEND) : 1;
+  for (const p of ['sky', 'ground', 'road', 'kerb']) goal[p].lerpColors(a[p], b[p], t);
+  goal.fog = mix(a.fog, b.fog, t); if (i === 2) goal.fog = mix(goal.fog, 190, (ramp(s, 608, 630) + ramp(s, 636, 658) + ramp(s, 664, 686)) / 3); if (i === 3) goal.fog = mix(190, b.fog, t);
+  scene.background.lerp(goal.sky, k); scene.fog.color.copy(scene.background); groundMat.color.lerp(goal.ground, k); roadMat.color.lerp(goal.road, k); kerbMat.color.lerp(goal.kerb, k);
+  scene.fog.far += (goal.fog - scene.fog.far) * k; scene.fog.near = scene.fog.far * .32; amb.color.copy(tmp.set('#ffffff').lerp(scene.background, .25));
+  const ink = (t > .5 ? b : a).ink, sky = '#' + scene.background.getHexString();
+  if (ink !== inkNow) document.body.style.setProperty('--ink', inkNow = ink);
+  if (sky !== skyNow) document.body.style.setProperty('--sky', skyNow = sky);
   let c = 0; while (c < CAPS.length - 1 && s >= CAPS[c + 1][0]) c++;
-  if (c !== shownCap) { shownCap = c; $('ti').textContent = CAPS[c][1]; $('tx').textContent = CAPS[c][2]; $('li').innerHTML = CAPS[c][3]; }
+  if (c !== shownCap) setCaption(c);
   let n = 0; while (n < STOPS.length - 1 && s >= STOPS[n + 1][1]) n++;
   if (n !== shownStop) { shownStop = n; [...$('nav').children].forEach((x, k) => { x.setAttribute('aria-current', k === n); if (k === n) $('nav').scrollTo({ left: x.offsetLeft - 20, behavior: calm ? 'auto' : 'smooth' }); }); }
 }
@@ -269,20 +288,23 @@ function step(dt, time) {
   const ghost = s > 1322 && s < 1440;                      // The Driver of God: the wheel is not yours
   let gas = (keys.f || ptr.on ? 1 : 0) - (keys.b ? 1 : 0), turn = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); if (ptr.on) turn = clamp(ptr.x * 1.7, -1, 1);
   if (!touched && !calm) gas = s < 14 ? .3 : 0;            // roll gently towards the first letters
-  const limit = !touched ? 7 : 27;
-  v += (gas > 0 ? 15 * gas * (1 - v / limit) : gas < 0 ? (v > 0 ? -34 : -9 * (1 + v / 9)) : -v * .85) * dt;
+  pedal += (gas - pedal) * ease(gas ? 5 : 3.2, dt); turnNow += (turn - turnNow) * ease(9, dt); // feet and hands take a moment
+  const limit = !touched ? 7 : 27, v0 = v;
+  v += ((pedal > 0 ? 16 * pedal * (1 - v / limit) : v > 0 ? 32 * pedal : 9 * pedal * (1 + v / 9)) - v * .8 * (1 - Math.min(1, Math.abs(pedal)))) * dt;
   if (wheelPush) { v += wheelPush * dt * 3; wheelPush *= Math.exp(-dt * 5); if (Math.abs(wheelPush) < .05) wheelPush = 0; }
-  if (ghost) { v += (17 - v) * dt * 2; turn = 0; const want = 2.7 * Math.sin((s - 1322) / 13); steer += ((want - lat) * .9 - steer) * dt * 6; }
-  else steer += (turn - steer) * Math.min(1, dt * 7);
+  if (ghost) { v += (17 - v) * dt * 2; turnNow = 0; const want = 2.7 * Math.sin((s - 1322) / 13); steer += ((want - lat) * .9 - steer) * dt * 6; }
+  else steer += (turnNow - steer) * ease(8, dt);
   v = clamp(v, -8, 30);
   const old = s; s = clamp(s + v * dt, -8, END); if (s === END || s === -8) v = 0;
-  lat = clamp(lat + steer * Math.min(1, Math.abs(v) / 8) * 6.4 * Math.sign(v || 1) * dt, -4.1, 4.1);
+  const edge = 1 - Math.pow(Math.min(1, Math.abs(lat) / 4.1), 6) * (Math.sign(lat) === Math.sign(steer * v) ? 1 : 0); // ease against the kerb, no hard stop
+  lat = clamp(lat + edge * steer * Math.min(1, Math.abs(v) / 8) * 6.4 * Math.sign(v || 1) * dt, -4.1, 4.1);
   const dHole = Math.hypot(s - HOLE, lat - .4); if (dHole < 2.2 && !inHole && Math.abs(v) > 2) { inHole = true; bv = 4.6; v *= .7; note(0, .3); } if (dHole > 4) inHole = false;
   bv += (-bump * 130 - bv * 7) * dt; bump += bv * dt;
 
   const a = yaw(s), h = -a - steer * .2 * Math.min(1, Math.abs(v) / 6);
   car.position.set(cx(s) + lat * Math.cos(a), 0, -s + lat * Math.sin(a)); car.rotation.y = h;
-  body.position.y = Math.max(-.12, bump) + (calm ? 0 : Math.sin(time * 31) * .006); body.rotation.z = steer * .06 * Math.min(1, v / 14); body.rotation.x = clamp(gas * .02 + bv * .02, -.09, .09);
+  pitch += (clamp((v - v0) / dt * .0035, -.07, .045) - pitch) * ease(7, dt); roll += (steer * .085 * Math.min(1, Math.abs(v) / 14) - roll) * ease(8, dt);
+  body.position.y = Math.max(-.12, bump); body.rotation.z = roll; body.rotation.x = pitch + clamp(bv * .012, -.06, .06);
   for (const w of wheels) w.rotation.x -= (s - old) / .39; for (const w of steerers) w.rotation.y = -steer * .42;
 
   for (const b of blocks) {
@@ -300,9 +322,12 @@ function step(dt, time) {
 }
 
 /* ---------- things driven by where you are ---------- */
-const eul = new THREE.Euler();
 function scenery(time) {
-  if (s > 280 && s < 560) for (const p of papers) { const t = ramp(s, 392 + p.d * 40, 424 + p.d * 40), w = calm ? 0 : time; p.m.position.lerpVectors(p.from, p.to, t); p.m.position.y += (Math.sin(w * 1.3 + p.r1) * .8 + Math.sin(t * Math.PI) * 5) * (t < 1 ? 1 - t * .6 : 0) * (t === 1 ? 0 : 1); p.m.rotation.copy(eul.set((p.r1 + w * .9) * (1 - t), p.ry * t + (p.r2 + w * .5) * (1 - t), p.r2 * (1 - t))); }
+  paperMesh.visible = s > 215 && s < 560;
+  if (paperMesh.visible) {
+    papers.forEach((p, i) => { const k = ramp(s, 386 + p.d * 40, 424 + p.d * 40), w = calm ? 0 : time, o = 1 - k; PO.position.lerpVectors(p.from, p.to, k); PO.position.y += Math.sin(w * 1.1 + p.r1) * .9 * o + Math.sin(k * Math.PI) * 5; PO.position.x += Math.sin(w * .6 + p.r2) * 1.1 * o; PO.rotation.set((p.r1 + w * .7) * o, p.ry * k + (p.r2 + w * .4) * o, p.r2 * o); PO.updateMatrix(); paperMesh.setMatrixAt(i, PO.matrix); });
+    paperMesh.instanceMatrix.needsUpdate = true;
+  }
   if (s > 900 && s < 1110) {
     let n = 0; for (const p of pins) { const f = ramp(s, 978 + p.i * 2.6, 985 + p.i * 2.6), m = ramp(s, 1026, 1040); if (f > .9) n++; p.g.position.lerpVectors(p.at, p.one, m); p.g.position.y = (1 - f) * 34 + Math.sin(m * Math.PI) * 4; p.g.visible = f > 0 && (p.i === 0 || m < .995); }
     if (n !== shownTally) { shownTally = n; tallyMat.map = tally[n]; tallyMat.needsUpdate = true; }
@@ -312,26 +337,39 @@ function scenery(time) {
 }
 
 let ratio = 0;
-function resize() { const w = canvas.clientWidth, h = Math.max(1, canvas.clientHeight); renderer.setPixelRatio(ratio || Math.min(devicePixelRatio, w < 700 ? 1.75 : 2)); renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w < h ? 64 : 48; cam.updateProjectionMatrix(); }
+function resize() { const w = canvas.clientWidth, h = Math.max(1, canvas.clientHeight); renderer.setPixelRatio(ratio || Math.min(devicePixelRatio, w < 700 ? 1.5 : 1.75)); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(canvas); resize();
-const look = new THREE.Vector3();
+const look = new THREE.Vector3(), LR = new THREE.Vector3(), LU = new THREE.Vector3(), LD = new THREE.Vector3(26, -44, -24).normalize(), TEXEL = 82 / 2048;
+LR.crossVectors(LD, new THREE.Vector3(0, 1, 0)).normalize(); LU.crossVectors(LR, LD);
+let camV = 0, camSteer = 0;
 function view(dt) {
-  camS += (s - camS) * Math.min(1, dt * 9); camLat += (lat - camLat) * Math.min(1, dt * 3.5);
-  const tall = cam.aspect < 1, back = (tall ? 13 : 10.5) + Math.max(0, v) * .09, cs = camS - back, a = yaw(cs), l = camLat * .7;
-  cam.position.set(cx(cs) + l * Math.cos(a), (tall ? 6.4 : 4.9) + bump * .25, -cs + l * Math.sin(a));
-  const ls = camS + 13; look.set(cx(ls) + camLat * .45, tall ? 3 : 2.7, -ls); cam.lookAt(look);
+  camV += (Math.max(0, v) - camV) * ease(2.2, dt); camLat += (lat - camLat) * ease(4, dt); camSteer += (steer - camSteer) * ease(3, dt);
+  camS = s;                                                // locked to the car along the road, so it can never judder
+  const tall = cam.aspect < 1, back = (tall ? 13 : 10) + camV * .13, cs = camS - back, a = yaw(cs), l = camLat * .72;
+  cam.position.set(cx(cs) + l * Math.cos(a), (tall ? 6.4 : 4.7) + camV * .012 + bump * .2, -cs + l * Math.sin(a));
+  const ls = camS + 13 + camV * .25; look.set(cx(ls) + camLat * .45, tall ? 3 : 2.7, -ls); cam.lookAt(look); if (!calm) cam.rotateZ(-camSteer * .022 * Math.min(1, camV / 12));
+  const fov = (tall ? 64 : 48) + (calm ? 0 : camV * .34); if (Math.abs(fov - cam.fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); }
   ground.position.set(car.position.x, 0, car.position.z);
-  sun.target.position.set(car.position.x, 0, car.position.z - 18); sun.position.copy(sun.target.position).add(ax.set(-26, 44, 24));
+  look.set(car.position.x, 0, car.position.z - 18);        // move the shadow map in whole texels so shadow edges hold still
+  const u = look.dot(LR), w = look.dot(LU); look.addScaledVector(LR, Math.round(u / TEXEL) * TEXEL - u).addScaledVector(LU, Math.round(w / TEXEL) * TEXEL - w);
+  sun.target.position.copy(look); sun.position.copy(look).addScaledVector(LD, -57);
 }
-const odo = $('odo'); let slow = 0, last = 0, acc = 0, time = 0;
+const odo = $('odo'), nameTag = $('name'); let sdt = 1 / 60, slow = 1 / 60, wait = 0, last = 0, time = 0, milesNow = -1, stretch = -1;
+function advance(dt) {                                     // split each frame evenly: every frame moves exactly its own share
+  const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; for (let i = 0; i < n; i++) step(h, time += h);
+  setWorld(ease(12, dt)); scenery(time); view(dt);
+}
 function frame(now) {
-  const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; acc += dt; let n = 0;
-  while (acc >= 1 / 90 && n++ < 10) { step(1 / 90, time); time += 1 / 90; acc -= 1 / 90; } if (n > 10) acc = 0;
-  setWorld(); scenery(time); view(dt);
-  slow = slow * .97 + dt * .03; if (now > 4000 && slow > .03 && (ratio || renderer.getPixelRatio()) > .8) { ratio = (ratio || renderer.getPixelRatio()) * .8; renderer.setPixelRatio(ratio); slow = .016; } // keep it smooth on slower machines
-  odo.textContent = (61380 + Math.round(Math.max(0, s) * 1.85)).toLocaleString('en-GB') + ' miles';
-  if (engGain) { engGain.gain.value = loud ? .02 + Math.abs(v) * .0011 : 0; eng.frequency.value = 42 + Math.abs(v) * 4.2; }
+  const raw = Math.min(.1, (now - last) / 1000 || 1 / 60); last = now; sdt += (raw - sdt) * (Math.abs(raw - sdt) > .012 ? .5 : .12); // timers wobble, screens don't
+  advance(sdt);
+  const miles = 61380 + Math.round(Math.max(0, s) * 1.85); if (miles !== milesNow) odo.textContent = (milesNow = miles).toLocaleString('en-GB') + ' miles';
+  const wide = calm ? 100 : Math.round(90 + Math.min(35, camV * 1.35)); if (wide !== stretch) nameTag.style.fontStretch = (stretch = wide) + '%'; // the name widens with speed
+  slow += (raw - slow) * .03; if (now > wait && slow > .0225 && renderer.getPixelRatio() > .8) { ratio = renderer.getPixelRatio() * .85; renderer.setPixelRatio(ratio); wait = now + 2500; } // trade sharpness for smoothness
+  if (engGain) { engGain.gain.setTargetAtTime(loud ? .02 + Math.abs(v) * .0011 : 0, ac.currentTime, .06); eng.frequency.setTargetAtTime(42 + Math.abs(v) * 4.2, ac.currentTime, .08); }
   renderer.render(scene, cam);
 }
-setWorld(); renderer.setAnimationLoop(frame);
-window.__drive = { jump, run(sec, k = {}) { Object.assign(keys, k); touched = true; for (let i = 0; i < sec * 90; i++) { step(1 / 90, time); time += 1 / 90; } view(1); }, get s() { return s; }, get v() { return v; }, hits: () => blocks.filter(b => b.hit).length };
+/* draw every world once behind the curtain, so nothing stutters the first time you reach it */
+for (const [, at] of STOPS) for (const d of [0, 70]) { s = at + d; setWorld(); scenery(0); view(1); renderer.render(scene, cam); }
+s = 0; camLat = camV = 0; shownCap = -1; clearTimeout(capTimer); setWorld(); scenery(0); view(1);
+renderer.setAnimationLoop(n => { if (!last) { last = n; wait = n + 2500; canvas.classList.remove('away'); } frame(n); });
+window.__drive = { jump, advance, keys, hold(k) { Object.assign(keys, k); touched = true; }, run(sec, k = {}) { this.hold(k); for (let i = 0; i < sec * 60; i++) advance(1 / 60); setWorld(); }, stop() { renderer.setAnimationLoop(null); }, pose: () => [car.position.x, car.position.z, cam.position.x, cam.position.z, cam.rotation.y], get s() { return s; }, get v() { return v; }, hits: () => blocks.filter(b => b.hit).length };
