@@ -16,6 +16,8 @@ Keep it real: light comes from one sun, surfaces have wear, and words stay few. 
 
 The race is a daydream, not a project, and its captions say so. Everything before it is real work.
 
+Nothing may jolt. The flight cruises on its own, slows wherever there is a link to read (`slowAt`), rolls up to the start line, and dissolves between places when you jump. Scrolling sets a speed rather than kicking the dragon.
+
 Visitors who ask for reduced motion get no blur, warp, shake or camera swings.
 
 The rest of this file describes `page.html`.

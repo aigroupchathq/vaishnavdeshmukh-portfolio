@@ -43,7 +43,7 @@ function model(q) { Q = q; for (const k in parts) parts[k].length = 0;
   put('hot', new THREE.CircleGeometry(.2, 32), 0, .45, 3.62); box('rain', .1, .2, .04, 0, .02, 3.72); rod('metal', .008, [0, .72, -2.0], [0, 1.02, -1.95]);
   return Object.fromEntries(Object.entries(parts).map(([k, l]) => [k, mergeGeometries(l)]));
 }
-const models = { near: model(.72), far: model(.4) }; // yours, and the ones you race
+const models = { near: model(.72), far: model(.28) }; // yours, and the ones you race
 
 /* Livery: u runs round the body from the belly, v from nose to tail */
 const livery = (base, spine, ink, name) => canvasTex(name ? 1024 : 512, name ? 2048 : 1024, (x, w, h) => {

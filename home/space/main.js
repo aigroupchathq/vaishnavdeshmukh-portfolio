@@ -120,12 +120,12 @@ const lp = V();
 function pin(dt) { const w = canvas.clientWidth, h = canvas.clientHeight; for (const l of labels) { const o = l.on(s); if (o < .01) { if (l.o) { l.e.style.opacity = l.o = 0; l.e.style.visibility = 'hidden'; } continue; } lp.copy(l.at()).project(cam); const x = (lp.x + 1) / 2 * w, y = (1 - lp.y) / 2 * h, ok = lp.z < 1 && x > 8 && x < w - 70 && y > 56 && y < h - 80 ? o : 0; l.e.style.visibility = ok ? 'visible' : 'hidden'; l.e.style.opacity = l.o = ok; l.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } }
 
 /* ---------- input ---------- */
-const keys = {}, ptr = { on: false, x: 0 }; let touched = false, wheelPush = 0, idle = 0, parked = false;
+const keys = {}, ptr = { on: false, x: 0 }; let touched = false, wheelPush = 0, wheelAge = 9, idle = 0, parked = false;
 const K = { ArrowUp: 'f', w: 'f', W: 'f', ' ': 'f', ArrowDown: 'b', s: 'b', S: 'b', ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r' };
 addEventListener('keydown', e => { if (e.target.closest?.('a,button') && (e.key === ' ' || e.key === 'Enter')) return; const k = K[e.key]; if (k && !e.metaKey && !e.ctrlKey) { keys[k] = touched = true; e.preventDefault(); } });
 addEventListener('keyup', e => { const k = K[e.key]; if (k) keys[k] = false; }); addEventListener('blur', () => { for (const k in keys) keys[k] = false; ptr.on = false; });
 canvas.addEventListener('pointerdown', e => { ptr.on = touched = true; ptr.x = e.clientX / innerWidth * 2 - 1; canvas.setPointerCapture(e.pointerId); }); canvas.addEventListener('pointermove', e => { ptr.x = e.clientX / innerWidth * 2 - 1; }); for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, () => { ptr.on = false; });
-addEventListener('wheel', e => { if (e.target.closest?.('#nav')) return; e.preventDefault(); touched = true; parked = false; idle = 0; wheelPush = clamp(wheelPush + e.deltaY * (e.deltaMode ? 33 : 1) * .3, -90, 150); }, { passive: false });
+addEventListener('wheel', e => { if (e.target.closest?.('#nav')) return; e.preventDefault(); touched = true; parked = false; idle = 0; wheelAge = 0; wheelPush = clamp((wheelPush || (e.deltaY > 0 ? Math.max(v, mix(36, 14, slowAt(s))) : v)) + e.deltaY * (e.deltaMode ? 33 : 1) * .17, -28, 60) || .01; }, { passive: false });
 
 /* ---------- sound, off until asked: engine rumble and a slow chord ---------- */
 let ac = null, rumble, rumF, pad, loud = false;
@@ -137,28 +137,37 @@ function note(f, v = .1, len = 1.6) { if (!loud || !ac) return; const t = ac.cur
 
 /* ---------- jumping ---------- */
 $('nav').innerHTML = STOPS.map(([n], i) => `<button type="button" data-i="${i}">${n}</button>`).join('');
+$('next').onclick = () => { travel(STOPS[(shownStop + 1) % STOPS.length][1]); canvas.focus({ preventScroll: true }); };
 $('nav').onclick = e => { const b = e.target.closest('button'); if (b) { travel(STOPS[b.dataset.i][1]); canvas.focus({ preventScroll: true }); } };
 let roared = false, warping = 0, warp = 0, flash = 0, opening = calm ? 1 : 0;
 let s = 0, v = 0, lat = 0, steer = 0, pedal = 0, turnNow = 0, pitch = 0, going = 0, launched = false, hold = 0, boost = 0, finish = 0, camLat = 0, camV = 0, camSteer = 0, shake = 0, shownCap = -1, shownStop = -1, capTimer = 0;
-function travel(to) { if (calm) return jump(to); dragon.userData.breathe(1.1); clearTimeout(going); touched = true; warping = 1; going = setTimeout(() => { jump(to + (to ? 8 : 0)); v = camV = to ? 40 : 0; warping = 0; flash = .9; }, 620); }
+/* a jump dissolves: the last picture stays on top and fades while the new place is already moving */
+const veil = document.createElement('canvas'); veil.id = 'veil'; canvas.after(veil);
+function dissolve() { draw(); veil.width = canvas.width; veil.height = canvas.height; veil.getContext('2d').drawImage(canvas, 0, 0); veil.style.transition = 'none'; veil.style.opacity = 1; veil.offsetWidth; veil.style.transition = ''; veil.style.opacity = 0; }
+function travel(to) { if (calm) return jump(to); dragon.userData.breathe(1.1); clearTimeout(going); touched = true; warping = 1; going = setTimeout(() => { dissolve(); jump(to + (to ? 8 : 0)); v = camV = to ? 30 : 0; warping = 0; warp = .7; choose(1); }, 560); }
 function jump(to) { touched = true; parked = false; idle = 0; s = to; v = camV = 0; lat = camLat = wheelPush = pedal = steer = turnNow = pitch = 0; lineUp(to); }
 function lineUp(to) { launched = to > GRID; hold = boost = finish = 0; for (const g of gates) { g.done = g.s < to; g.pop = 0; } for (const p of rivals) { p.s = launched ? to + 12 + p.i * 9 : GRID + 8 * (p.i + 1); p.v = launched ? 60 : 0; p.lat = p.i % 2 ? -3.6 : 3.6; p.nudge = 0; } }
 lineUp(0);
 
 /* ---------- one step ---------- */
+/* It takes its time wherever there is work to read */
+const READ = CAPS.filter(c => c[3]).map(c => c[0]), slowAt = s => { let z = 0; for (const c of READ) z = Math.max(z, ramp(s, c - 70, c + 15) * (1 - ramp(s, c + 110, c + 200))); return z; };
 function step(dt) {
   const ghost = s > 3155 && s < 3480; let gas = (keys.f || ptr.on ? 1 : 0) - (keys.b ? 1 : 0), turn = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); if (ptr.on) turn = clamp(ptr.x * 1.8, -1, 1);
   /* left alone, the ship flies itself; braking parks it until you ask for more */
-  if (keys.b) parked = true; if (keys.f || ptr.on) parked = false; idle = keys.f || keys.b || ptr.on || wheelPush ? 0 : idle + dt;
-  const auto = !calm && !parked && !gas && !ghost && s < FIN && (!touched || idle > 1.8); if (auto) gas = .6;
-  pedal += (gas - pedal) * ease(gas ? 7 : 2.8, dt); turnNow += (turn - turnNow) * ease(12, dt);
+  if (keys.b) parked = true; if (keys.f || ptr.on) parked = false; idle = keys.f || keys.b || ptr.on || wheelPush ? 0 : idle + dt; const calmly = slowAt(s);
+  const auto = !calm && !parked && !gas && !ghost && s < FIN && (!touched || idle > 0); if (auto) gas = .7;
+  pedal += (gas - pedal) * ease(auto ? 2 : gas ? 5 : 2.8, dt); turnNow += (turn - turnNow) * ease(9, dt);
   if (s < GRID - 60 && (launched || hold)) lineUp(s);
   if (!launched && s > GRID - .8) { const a = Math.floor(hold / .7); hold += dt; const b = Math.floor(hold / .7); if (b > a && b <= 5) note(330, .14, .5); if (hold > 4.3) { launched = true; v = 14; shake = 1.6; flash = .55; dragon.userData.breathe(1.5); note(660, .2, 1.4); } }
   const fly = launched && s >= GRID - 1; if (fly && !keys.b) pedal = Math.max(pedal, .5); boost *= Math.exp(-dt * .7); shake *= Math.exp(-dt * 1.1);
-  const limit = !touched && s < 130 ? 14 : auto && !fly ? 30 : fly ? mix(40, 84, ramp(s, GRID, GRID + 170)) + boost : 48, v0 = v;
-  v += ((pedal > 0 ? (fly ? 60 : 34) * pedal * (1 - v / limit) : v > 0 ? 50 * pedal : 14 * pedal * (1 + v / 16)) - v * .42 * (1 - Math.min(1, Math.abs(pedal)))) * dt;
-  if (wheelPush) { v += wheelPush * dt * 3; wheelPush *= Math.exp(-dt * 5); if (Math.abs(wheelPush) < .05) wheelPush = 0; }
-  if (ghost) { v += (40 - v) * dt * 1.4; turnNow = 0; const want = 7 * Math.sin((s - 3155) / 30) + 4 * ramp(s, 3300, 3460) * -1; steer += ((want - lat) * .35 - steer) * dt * 4; } else steer += (turnNow - steer) * ease(8, dt);
+  const limit = !touched && s < 130 ? 14 : auto && !fly ? mix(36, 14, calmly) : fly ? mix(40, 84, ramp(s, GRID, GRID + 170)) + boost : mix(48, 30, calmly), v0 = v;
+  if (wheelPush && fly) { if (wheelPush > 0) pedal = Math.max(pedal, .95); wheelPush *= Math.exp(-dt * 1.5); if (Math.abs(wheelPush) < 4) wheelPush = 0; }
+  if (wheelPush && !fly) { const cruise = mix(36, 14, calmly); v += (wheelPush * (wheelPush > 0 ? mix(1, .62, calmly) : 1) - v) * ease(1.7, dt); wheelPush *= Math.exp(-dt * .55); wheelAge += dt; if (wheelAge > .9 && (wheelPush > 0 ? wheelPush < cruise : wheelPush > -5)) wheelPush = 0; }
+  else if (pedal > 0 && v > limit) v += (limit - v) * ease(1.3, dt);
+  else v += ((pedal > 0 ? (fly ? 60 : 34) * pedal * (1 - v / limit) : v > 0 ? 50 * pedal : 14 * pedal * (1 + v / 16)) - v * .42 * (1 - Math.min(1, Math.abs(pedal)))) * dt;
+  if (!launched && s > GRID - 160) { const most = .6 + (GRID - s) * .55; if (v > most) v += (most - v) * ease(5, dt); } /* roll up to the line */
+  if (ghost) { v += (40 - v) * dt * 1.4; turnNow = 0; const want = 7 * Math.sin((s - 3155) / 30) + 4 * ramp(s, 3300, 3460) * -1; steer += ((want - lat) * .35 - steer) * dt * 4; } else steer += (turnNow - steer) * ease(6, dt);
   if (s > FIN) { const most = 2.5 + (END - s) * .26; if (v > most) v += (most - v) * ease(2.6, dt); }
   v = clamp(v, -14, fly ? 130 : 72); const old = s; s = clamp(s + v * dt, -20, launched ? END : GRID); if (s === END || s === -20 || (s === GRID && !launched)) v = 0;
   const near = ramp(s, GRID - 170, GRID - 60) * (1 - ramp(s, GRID, GRID + 90)), wide = mix(15, 4.5, near), edge = 1 - Math.min(1, Math.abs(lat) / wide) ** 6 * (Math.sign(lat) === Math.sign(steer * v) ? 1 : 0);
@@ -179,7 +188,7 @@ function dress(k) {
   let i = 0; while (i < PLACES.length - 1 && s > PLACES[i + 1].s - 55) i++; const a = PLACES[Math.max(0, i - 1)], b = PLACES[i], t = i ? ramp(s, b.s - 55, b.s + 55) : 1;
   sunV.lerpVectors(a.d, b.d, t).normalize(); sun.value.lerp(sunV, k).normalize(); sunC.value.lerpColors(a.c, b.c, t); skyU.gas.value.lerpColors(a.n, b.n, t); renderer.toneMappingExposure = mix(a.e, b.e, t); back.intensity = mix(a.f, b.f, t) * 1.5; key.color.copy(sunC.value); key.intensity = mix(1.1, 3.6, ramp(s, 260, 430)); flare.material.uniforms.a.value = mix(a.v, b.v, t); flare.material.uniforms.col.value.copy(sunC.value); flare.visible = flare.material.uniforms.a.value > .01;
   let c = 0; while (c < CAPS.length - 1 && s >= CAPS[c + 1][0]) c++; if (c !== shownCap) caption(c);
-  let n = 0; while (n < STOPS.length - 1 && s >= STOPS[n + 1][1]) n++; if (n !== shownStop) { shownStop = n; [...$('nav').children].forEach((x, j) => { x.setAttribute('aria-current', j === n); if (j === n) $('nav').scrollTo({ left: x.offsetLeft - 20, behavior: calm ? 'auto' : 'smooth' }); }); }
+  let n = 0; while (n < STOPS.length - 1 && s >= STOPS[n + 1][1]) n++; if (n !== shownStop) { shownStop = n; $('next').textContent = n < STOPS.length - 1 ? 'Next: ' + STOPS[n + 1][0] : 'Back to the start'; [...$('nav').children].forEach((x, j) => { x.setAttribute('aria-current', j === n); if (j === n) $('nav').scrollTo({ left: x.offsetLeft - 20, behavior: calm ? 'auto' : 'smooth' }); }); }
 }
 function caption(c) { const show = () => { const t = typeof CAPS[c][1] === 'function' ? CAPS[c][1]() : CAPS[c][1]; $('ti').replaceChildren(...t.split(' ').flatMap((w, i) => { const e = document.createElement('span'); e.textContent = w; e.style.animationDelay = i * 55 + 'ms'; return [e, ' ']; })); $('ti').lang = /^[\u0900-\u097f]/.test(t) ? 'hi' : 'en-GB'; $('tx').textContent = CAPS[c][2]; $('li').innerHTML = CAPS[c][3]; $('cap').classList.remove('out'); }; clearTimeout(capTimer); if (shownCap < 0 || calm) show(); else { $('cap').classList.add('out'); capTimer = setTimeout(show, 320); } shownCap = c; }
 /* one camera move per place: [s, swing round the ship, height, distance, roll, lens] */
@@ -199,13 +208,13 @@ function view(dt, t) {
   put(ship.position, s, lat, bob); ship.rotation.y = -a - steer * .2 * Math.min(1, Math.abs(v) / 14); ship.rotation.x = tilt(s) + pitch; dragon.rotation.z = calm ? 0 : -steer * .62 * Math.min(1, Math.abs(v) / 18) + Math.sin(t * .6) * .015;
   dragon.userData.fly({ dt, t, calm, work: clamp(Math.max(0, pedal) * .85 + .1 - fa * .004, 0, 1), rush: clamp(boost / 26 + warp + fa / 70, 0, 1), turn: calm ? 0 : steer * Math.min(1, Math.abs(v) / 14), lift: pitch * 9 }); trail(clamp((camV - 12) / 40, 0, 1) * (.16 + boost * .035) + warp * .6);
   const g = tall ? -5 * ramp(s, 380, 450) * (1 - ramp(s, 830, 900)) - 6 * ramp(s, 880, 960) * (1 - ramp(s, 1080, 1180)) + 7 * ramp(s, 2300, 2380) * (1 - ramp(s, 2560, 2640)) - 9 * ramp(s, 3170, 3240) * (1 - ramp(s, 3400, 3520)) : 0; /* on a narrow screen, glance towards the subject */
-  choose(calm ? 1 : ease(3, dt)); const live = calm ? 0 : 1, swing = (shot[0] > 0 ? .55 : 1) * shot[0] * (tall ? .3 : 1) * live, near = calm ? 1 : mix(1, shot[2], tall ? .6 : 1);
+  choose(calm ? 1 : ease(1.7, dt)); const live = calm ? 0 : 1, swing = (shot[0] > 0 ? .55 : 1) * shot[0] * (tall ? .3 : 1) * live, near = calm ? 1 : mix(1, shot[2], tall ? .6 : 1);
   const back0 = ((tall ? 19 : 14.5) + sl * .035 + fa * .03 - boost * .05 * live) * near + warp * 5, cs = s - back0 * Math.cos(swing); put(cam.position, cs, camLat * .95 - Math.sin(swing) * back0, (tall ? 5.6 : 4.3) + shot[1] * live + bob * .3 + (calm ? 0 : Math.sin(t * .37) * .16)); const ls = s + 26; put(look, ls, camLat * (tall ? .9 : .84) + g, tall ? -2 : 1.1); cam.lookAt(look);
   if (opening < 1) { /* first shot: round the nose, along the flank, then in behind */
     const k = opening * opening * (3 - 2 * opening), az = mix(2.55, 0, k), d = mix(tall ? 15 : 10.5, back0, k), h = mix(-.1, 0, k); tp.set(ship.position.x + Math.sin(az) * -d, ship.position.y + mix(1.1, cam.position.y - ship.position.y, k) + h, ship.position.z + Math.cos(az) * d); cam.position.lerp(tp, 1 - k ** 6); tq.copy(ship.position).add(flat.set(mix(tall ? 0 : 1.2, 0, k), mix(.5, 0, k), 0)); look.lerp(tq, 1 - ramp(opening, .45, 1)); cam.lookAt(look);
   }
-  if (!calm) { cam.rotateZ(-camSteer * .075 + shot[3] * (opening < 1 ? opening : 1) + warp * .1); const j = shake * .05 + fa * .00016; cam.rotateX((rnd(t * 60 | 0) - .5) * j); cam.rotateY((rnd((t * 60 | 0) + .5) - .5) * j); }
-  const fov = (tall ? 56 : 42) + (calm ? 0 : sl * .09 + fa * .3 + shot[4] + warp * 34 + boost * .16 - (opening < 1 ? (1 - ramp(opening, .3, 1)) * 8 : 0)); if (Math.abs(fov - cam.fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
+  if (!calm) { cam.rotateZ(-camSteer * .05 + shot[3] * .55 * (opening < 1 ? opening : 1) + warp * .1); const j = shake * .03 + fa * .00006; cam.rotateX((rnd(t * 60 | 0) - .5) * j); cam.rotateY((rnd((t * 60 | 0) + .5) - .5) * j); }
+  const fov = (tall ? 56 : 42) + (calm ? 0 : sl * .06 + fa * .2 + shot[4] * .7 + warp * 34 + boost * .16 - (opening < 1 ? (1 - ramp(opening, .3, 1)) * 8 : 0)); if (Math.abs(fov - cam.fov) > .01) { cam.fov = fov; cam.updateProjectionMatrix(); } cam.updateMatrixWorld();
   sky.position.copy(cam.position); flare.position.copy(cam.position).addScaledVector(sun.value, 5200); flare.quaternion.copy(cam.quaternion);
   key.target.position.copy(ship.position); key.position.copy(ship.position).addScaledVector(sun.value, 30); back.target.position.copy(ship.position); back.position.copy(cam.position).add(flat.set(-4, 7, 0));
   dustU.cam.value.copy(cam.position); dustU.vel.value.set(Math.sin(a), 0, -Math.cos(a)).multiplyScalar(-Math.max(.08, camV * .035 + warp * 46)); dustU.a.value = .06 + Math.min(.3, camV * .0036) + warp * 1.1;
@@ -217,7 +226,7 @@ function scenery(dt, t) {
   for (const p of rivals) { const seen = s > 3540 && p.s < END - 30 && s < FIN + 60, behind = ramp(p.s - s, -13, -8.5); p.g.visible = seen && behind > .02; if (!p.g.visible) continue; const away = Math.max(0, p.s - FIN); p.g.scale.setScalar(Math.max(.01, behind)); place(p.g, p.s, p.lat + away * (p.i % 2 ? .4 : -.4), away * .16 + (calm ? 0 : Math.sin(t * .8 + p.i) * .12)); p.g.rotation.z = calm ? 0 : -Math.cos(p.s / (62 + p.i * 9) + p.i * 2) * .4 * ramp(p.s, GRID + 90, GRID + 220); p.g.userData.burn(launched ? .5 + p.v / 170 : .14, t + p.i); }
 }
 const odo = $('odo'); let time = 0, last = 0, sdt = 1 / 60, wait = 0, shownOdo = '';
-function advance(dt) { const n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n; i++) step(dt / n); time += dt; warp += (warping - warp) * ease(warping ? 5.5 : 3.6, dt); flash *= Math.exp(-dt * 3.4); if (opening < 1) opening = Math.min(1, opening + dt / (touched ? 1.6 : 8)); if (!calm && !roared && opening > .1 && opening < 1) { roared = true; dragon.userData.breathe(1.25); } if (!calm) clock.value = time; dress(ease(10, dt)); view(dt, time); scenery(dt, time); }
+function advance(dt) { const n = Math.max(1, Math.ceil(dt * 120)); for (let i = 0; i < n; i++) step(dt / n); time += dt; warp += (warping - warp) * ease(warping ? 5.5 : 3.6, dt); flash *= Math.exp(-dt * 3.4); if (opening < 1) opening = Math.min(1, opening + dt / (touched ? 2.6 : 6.5)); if (!calm && !roared && opening > .1 && opening < 1) { roared = true; dragon.userData.breathe(1.25); } if (!calm) clock.value = time; dress(ease(10, dt)); view(dt, time); scenery(dt, time); }
 function draw() { LU.t.value = calm ? 0 : time; LU.blur.value = calm ? 0 : Math.min(.42, Math.max(0, camV - 30) * .0011 + boost * .0016 + warp * .34); LU.flash.value = calm ? 0 : flash; lp.copy(look).project(cam); LU.mid.value.set(clamp((lp.x + 1) / 2, .2, .8), clamp((lp.y + 1) / 2, .2, .8)); render(); pin(); }
 function render() {
   renderer.setClearColor(0, 0); for (const l of soft) if (l.parent.visible && l.quad.visible) { renderer.setRenderTarget(l.rt); renderer.render(l.scene, cam); }
