@@ -24,9 +24,27 @@
 <body>
 <canvas id="c" class="away" tabindex="0" aria-label="A road through Vaishnav's projects. Hold the up arrow to drive, left and right to steer. The same work is available as a page."></canvas>
 <header><b id="name">Vaishnav Deshmukh</b><span id="odo" aria-hidden="true"></span><a href="page.html">Read it as a page</a><button id="snd" type="button" aria-pressed="false">Sound off</button></header>
-<main id="cap" aria-live="polite"><h1 id="ti">I design software. Drive through it.</h1><p id="tx">Hold anywhere, or the up arrow.</p><p id="li"></p></main>
+<main id="cap" aria-live="polite"><h1 id="ti">I design software. Drive through it.</h1><p id="tx">Starting the car.</p><p id="li"></p></main>
+<button id="next" type="button"></button>
 <nav id="nav" aria-label="Jump to a project"></nav>
 <noscript><p><a href="page.html">Read the portfolio as a page</a></p></noscript>
+<script>
+/* Plain script, so it still speaks up when the drive itself cannot load */
+window.engine = (() => {
+  const $ = id => document.getElementById(id), light = location.hash === '#light'; let up = false, failed = false;
+  const again = () => { location.hash = 'light'; location.reload(); };
+  const say = (t, x) => { $('ti').textContent = t; $('tx').textContent = x; $('li').innerHTML = '<a href="page.html">Read it as a page</a><button type="button">Try again</button>'; $('li').lastChild.onclick = again; $('cap').classList.remove('out'); };
+  addEventListener('error', e => { if (!up && (e.target.tagName === 'SCRIPT' || /home\/|three/.test(e.filename || ''))) api.fail(e.message || 'A file didn’t load'); }, true);
+  addEventListener('unhandledrejection', e => { if (!up) api.fail(String(e.reason?.message || 'A file didn’t load')); });
+  setTimeout(() => { if (!up && !failed) say('Still starting.', 'This is taking longer than it should.'); }, 25000);
+  const api = { done() { up = true; }, fail(why) {
+    if (failed) return; failed = true; $('c').classList.add('away');
+    if (why === 'no-3d') return say('The drive can’t start here.', 'This browser has 3D graphics switched off. Turn on graphics acceleration in its settings, or try another browser.');
+    light ? say('The drive couldn’t start.', why + '.') : again();
+  } };
+  return api;
+})();
+</script>
 <script type="module" src="home/drive.js"></script>
 </body>
 </html>

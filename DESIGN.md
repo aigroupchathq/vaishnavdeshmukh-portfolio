@@ -42,3 +42,5 @@ The service book uses a different handwriting for each owner: Homemade Apple, No
 ## Avoid
 
 Cards, pills, rounded boxes, gradients, monospace labels and numbered eyebrows.
+
+Nothing may jolt. The car drives itself, slows wherever there is a link to read (`slowAt`), rolls up to the start line, and dissolves between worlds when you jump. Scrolling sets a speed rather than kicking the car. If the drive cannot start, `window.engine` in `index.html` says so instead of leaving a blank page.

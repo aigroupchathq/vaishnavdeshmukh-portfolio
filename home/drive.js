@@ -12,8 +12,10 @@ const mix = (a, b, t) => a + (b - a) * t;
 const ease = (rate, dt) => 1 - Math.exp(-rate * dt); // same feel at any frame rate
 
 let renderer;
-try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch { location.replace('page.html'); throw new Error('WebGL unavailable'); }
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: /__shot/.test(location.search) }); }
+catch (e) { window.engine.fail('no-3d'); throw e; }
+canvas.addEventListener('webglcontextlost', () => window.engine.fail('The graphics chip stopped responding'));
+const low = location.hash === '#light' || innerWidth < 700, SHADOW = low ? 1024 : 2048;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -35,13 +37,13 @@ const STOPS = [['Start', 0], ['Datum Atelier', 78], ['Vedic Tree OS', 322], ['Ru
 const link = (h, t) => `<a href="${h}">${t}</a>`;
 /* Captions: [from s, title, text, links] */
 const CAPS = [
-  [-60, 'I design software. Drive through it.', 'Hold anywhere and steer, or use the arrow keys.', ''],
+  [-60, 'I design software. Drive through it.', 'Scroll, hold anywhere, or use the arrow keys.', ''],
   [78, 'You’re driving on a car’s service book.', 'Every owner’s ink is fainter than the last.', ''],
   [196, 'The timing belt was changed. Probably.', 'That’s all the next owner gets to go on.', ''],
   [236, 'Datum Atelier', 'Services, mileage and drives on one line that moves on with the car. The app is in development.', link('https://datumatelier.uk/', 'See the site')],
   [322, 'Monday morning at a school group.', 'Fees, absences, enquiries, repairs. All of it at once.', ''],
   [430, 'Vedic Tree OS', 'It sorts the storm into the few things that need you today. A demo with sample data.', link('https://aigroupchathq.github.io/vtsystem/', 'Look around')],
-  [534, '“Make our car site feel premium.”', 'This is how an AI sees that request.', ''],
+  [534, '“Make the car page pop.”', 'This is how an AI sees that request.', ''],
   [604, 'Say what you mean.', 'Each clear instruction lifts the fog.', ''],
   [690, 'Rulers Language', 'A free guide to directing AI, and checking what it gives back.', link('https://aigroupchathq.github.io/rulers-language/', 'Use it')],
   [748, 'Go on. Hit the word.', 'Kainaat: the universe, the whole created world.', ''],
@@ -77,7 +79,7 @@ const add = (o, ...p) => { place(o, ...p); scene.add(o); return o; };
 const shade = (m, cast = true, recv = false) => { m.traverse(x => { if (x.isMesh) { x.castShadow = cast; x.receiveShadow = recv; } }); return m; };
 
 const sun = new THREE.DirectionalLight('#fff', 2.3);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.normalBias = .06;
+sun.castShadow = true; sun.shadow.mapSize.set(SHADOW, SHADOW); sun.shadow.normalBias = .06;
 Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 62, bottom: -20, near: 1, far: 140 });
 const amb = new THREE.HemisphereLight('#ffffff', '#ffffff', 1.55);
 scene.add(sun, sun.target, amb);
@@ -306,7 +308,7 @@ function lineUp(to) {                                      // put the race where
 }
 lineUp(0);
 /* ---------- input ---------- */
-const keys = {}, ptr = { on: false, x: 0 }; let touched = false, wheelPush = 0;
+const keys = {}, ptr = { on: false, x: 0 }; let touched = false, wheelPush = 0, wheelAge = 9, parked = false;
 const K = { ArrowUp: 'f', w: 'f', W: 'f', ' ': 'f', ArrowDown: 'b', s: 'b', S: 'b', ArrowLeft: 'l', a: 'l', A: 'l', ArrowRight: 'r', d: 'r', D: 'r' };
 addEventListener('keydown', e => { if (e.target.closest?.('a,button') && (e.key === ' ' || e.key === 'Enter')) return; const k = K[e.key]; if (k && !e.metaKey && !e.ctrlKey) { keys[k] = touched = true; e.preventDefault(); } });
 addEventListener('keyup', e => { const k = K[e.key]; if (k) keys[k] = false; });
@@ -314,7 +316,7 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; ptr.on =
 canvas.addEventListener('pointerdown', e => { ptr.on = touched = true; ptr.x = e.clientX / innerWidth * 2 - 1; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', e => { ptr.x = e.clientX / innerWidth * 2 - 1; });
 for (const t of ['pointerup', 'pointercancel']) canvas.addEventListener(t, () => { ptr.on = false; });
-canvas.addEventListener('wheel', e => { e.preventDefault(); touched = true; wheelPush = clamp(wheelPush + e.deltaY * .02, -14, 30); }, { passive: false });
+addEventListener('wheel', e => { if (e.target.closest?.('#nav')) return; e.preventDefault(); touched = true; parked = false; wheelAge = 0; wheelPush = clamp((wheelPush || (e.deltaY > 0 ? Math.max(v, cruise()) : v)) + e.deltaY * (e.deltaMode ? 33 : 1) * .07, -8, 28) || .01; }, { passive: false });
 
 /* ---------- sound, off until asked ---------- */
 let ac = null, eng = null, engGain = null, loud = false;
@@ -327,17 +329,20 @@ function note(i, v = .16) { if (!loud || !ac) return; const o = ac.createOscilla
 
 /* ---------- jumping between projects ---------- */
 $('nav').innerHTML = STOPS.map(([n], i) => `<button type="button" data-i="${i}">${n}</button>`).join('');
+$('next').onclick = () => { travel(STOPS[(shownStop + 1) % STOPS.length][1]); canvas.focus({ preventScroll: true }); };
 $('nav').onclick = e => { const b = e.target.closest('button'); if (b) { travel(STOPS[b.dataset.i][1]); canvas.focus({ preventScroll: true }); } };
-let pedal = 0, turnNow = 0, pitch = 0, roll = 0;
+let camV = 0, camSteer = 0, pedal = 0, turnNow = 0, pitch = 0, roll = 0;
 let s = 0, v = 0, lat = 0, steer = 0, bump = 0, bv = 0, inHole = false, shownCap = -1, shownStop = -1, shownTally = -1, camLat = 0, camS = 0;
 const resetBlocks = () => { for (const b of blocks) if (b.hit) { b.hit = false; b.m.position.copy(b.home); b.m.quaternion.copy(b.rot); b.v.set(0, 0, 0); b.a.set(0, 0, 0); } };
-let going = 0;
+let going = 0; const veil = document.createElement('canvas'); veil.id = 'veil'; canvas.after(veil);
 function travel(to) {                                      // dissolve, then roll into the next world
   if (calm) return jump(to);
-  clearTimeout(going); touched = true; canvas.classList.add('away');
-  going = setTimeout(() => { jump(Math.max(0, to - (to ? 14 : 0))); v = to ? 15 : 0; canvas.classList.remove('away'); }, 280);
+  touched = true; clearTimeout(going); // the last picture stays on top and fades while the next world is already moving
+  renderer.render(scene, cam); veil.width = canvas.width; veil.height = canvas.height; veil.getContext('2d').drawImage(canvas, 0, 0); veil.style.transition = 'none'; veil.style.opacity = 1; veil.offsetWidth; veil.style.transition = ''; veil.style.opacity = 0;
+  document.body.classList.add('shift'); going = setTimeout(() => document.body.classList.remove('shift'), 800);
+  jump(Math.max(0, to - (to ? 14 : 0))); v = camV = to ? 13 : 0;
 }
-function jump(to) { touched = true; s = to; v = 0; lat = camLat = 0; lineUp(to); wheelPush = pedal = steer = turnNow = pitch = 0; resetBlocks(); }
+function jump(to) { touched = true; parked = false; s = to; v = 0; lat = camLat = 0; lineUp(to); wheelPush = pedal = steer = turnNow = pitch = 0; resetBlocks(); }
 
 /* ---------- world colour follows the car ---------- */
 const tmp = new THREE.Color(), goal = { sky: new THREE.Color(), ground: new THREE.Color(), road: new THREE.Color(), kerb: new THREE.Color(), fog: 190 }, BLEND = 24;
@@ -359,27 +364,36 @@ function setWorld(k = 1) {
   let c = 0; while (c < CAPS.length - 1 && s >= CAPS[c + 1][0]) c++;
   if (c !== shownCap) setCaption(c);
   let n = 0; while (n < STOPS.length - 1 && s >= STOPS[n + 1][1]) n++;
-  if (n !== shownStop) { shownStop = n; [...$('nav').children].forEach((x, k) => { x.setAttribute('aria-current', k === n); if (k === n) $('nav').scrollTo({ left: x.offsetLeft - 20, behavior: calm ? 'auto' : 'smooth' }); }); }
+  if (n !== shownStop) { shownStop = n; $('next').textContent = n < STOPS.length - 1 ? 'Next: ' + STOPS[n + 1][0] : 'Back to the start'; [...$('nav').children].forEach((x, k) => { x.setAttribute('aria-current', k === n); if (k === n) $('nav').scrollTo({ left: x.offsetLeft - 20, behavior: calm ? 'auto' : 'smooth' }); }); }
 }
+
+/* ---------- pace: it drives itself, and takes its time wherever there is work to read ---------- */
+const READ = CAPS.filter(c => c[3] && c[0] < GRID).map(c => c[0]);
+function slowAt() { let z = 0; for (const c of READ) z = Math.max(z, ramp(s, c - 14, c + 6) * (1 - ramp(s, c + 34, c + 56))); return z; }
+function cruise() { return mix(14, 6.5, slowAt()); }
 
 /* ---------- one step of the simulation ---------- */
 const q = new THREE.Quaternion(), ax = new THREE.Vector3();
 function step(dt, time) {
   const ghost = s > 1322 && s < 1440;                      // The Driver of God: the wheel is not yours
   let gas = (keys.f || ptr.on ? 1 : 0) - (keys.b ? 1 : 0), turn = (keys.r ? 1 : 0) - (keys.l ? 1 : 0); if (ptr.on) turn = clamp(ptr.x * 1.7, -1, 1);
-  if (!touched && !calm) gas = s < 14 ? .3 : 0;            // roll gently towards the first letters
-  pedal += (gas - pedal) * ease(gas ? 5 : 3.2, dt); turnNow += (turn - turnNow) * ease(9, dt); // feet and hands take a moment
+  if (keys.b) parked = true; if (keys.f || ptr.on) parked = false; // braking parks it until you ask for more
+  const auto = !calm && !parked && !gas && !wheelPush && !ghost && s < FIN; if (auto) gas = .7;
+  pedal += (gas - pedal) * ease(auto ? 2 : gas ? 5 : 3.2, dt); turnNow += (turn - turnNow) * ease(9, dt); // feet and hands take a moment
   if (s < GRID - 40 && (launched || clock)) lineUp(s);
   if (!launched && s > GRID - .6) {                        // held on the grid until the lights go out
     const was = clock; clock += dt; const n = Math.floor(clock / .55), m = Math.floor(was / .55); if (n > m && n <= 5) note(0, .2);
-    if (clock > 3.7) { launched = true; v = 10; bv = 3; note(7, .3); note(4, .3); }
+    if (clock > 3.7) { launched = true; bv = 2; note(7, .3); note(4, .3); }
   }
   const fly = launched && s >= GRID - 1, sling = fly ? ramp(s, 2040, 2110) * (1 - ramp(s, 2200, 2300)) : 0; morph = launched ? Math.min(1, morph + dt) : ramp(clock, .3, 3);
   if (fly && !keys.b) pedal = Math.max(pedal, .55);        // rockets don't idle
   boost *= Math.exp(-dt * .75);
-  const limit = !touched ? 7 : fly ? mix(30, 57, ramp(s, GRID, 1680)) + boost + sling * 20 : 27, v0 = v, push = fly ? 46 : 16;
-  v += ((pedal > 0 ? push * pedal * (1 - v / limit) : v > 0 ? 32 * pedal : 9 * pedal * (1 + v / 9)) - v * .8 * (1 - Math.min(1, Math.abs(pedal)))) * dt;
-  if (wheelPush) { v += wheelPush * dt * 3; wheelPush *= Math.exp(-dt * 5); if (Math.abs(wheelPush) < .05) wheelPush = 0; }
+  const limit = !touched && s < 24 ? 7 : auto && !fly ? cruise() : fly ? mix(30, 57, ramp(s, GRID, 1680)) + boost + sling * 20 : mix(27, 17, slowAt()), v0 = v, push = fly ? 46 : 16;
+  if (wheelPush && fly) { if (wheelPush > 0) pedal = Math.max(pedal, .95); wheelPush *= Math.exp(-dt * 1.5); if (Math.abs(wheelPush) < 3) wheelPush = 0; }
+  if (wheelPush && !fly) { v += (wheelPush * (wheelPush > 0 ? mix(1, .62, slowAt()) : 1) - v) * ease(1.9, dt); wheelPush *= Math.exp(-dt * .55); wheelAge += dt; if (wheelAge > .9 && (wheelPush > 0 ? wheelPush < cruise() : wheelPush > -2)) wheelPush = 0; }
+  else if (pedal > 0 && v > limit) v += (limit - v) * ease(1.4, dt);
+  else v += ((pedal > 0 ? push * pedal * (1 - v / limit) : v > 0 ? 32 * pedal : 9 * pedal * (1 + v / 9)) - v * .8 * (1 - Math.min(1, Math.abs(pedal)))) * dt;
+  if (!launched && s > GRID - 60) { const most = .5 + (GRID - s) * .6; if (v > most) v += (most - v) * ease(5, dt); } // roll up to the line
   if (ghost) { v += (17 - v) * dt * 2; turnNow = 0; const want = 2.7 * Math.sin((s - 1322) / 13); steer += ((want - lat) * .9 - steer) * dt * 6; }
   else steer += (turnNow - steer) * ease(8, dt);
   v = clamp(v, -8, fly ? 100 : 30); if (s > FIN) { const most = 3 + (END - s) * .24; if (v > most) v += (most - v) * ease(3, dt); } // coast in, with time to read the result
@@ -461,11 +475,10 @@ function scenery(time, dt = 0) {
 }
 
 let ratio = 0;
-function resize() { const w = canvas.clientWidth, h = Math.max(1, canvas.clientHeight); renderer.setPixelRatio(ratio || Math.min(devicePixelRatio, w < 700 ? 1.5 : 1.75)); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+function resize() { const w = canvas.clientWidth, h = Math.max(1, canvas.clientHeight); renderer.setPixelRatio(ratio || Math.max(.6, Math.min(devicePixelRatio, w < 700 ? 1.5 : 1.75, Math.sqrt(2.2e6 / (w * h))))); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 new ResizeObserver(resize).observe(canvas); resize();
-const look = new THREE.Vector3(), LR = new THREE.Vector3(), LU = new THREE.Vector3(), LD = new THREE.Vector3(26, -44, -24).normalize(), TEXEL = 82 / 2048;
+const look = new THREE.Vector3(), LR = new THREE.Vector3(), LU = new THREE.Vector3(), LD = new THREE.Vector3(26, -44, -24).normalize(), TEXEL = 82 / SHADOW;
 LR.crossVectors(LD, new THREE.Vector3(0, 1, 0)).normalize(); LU.crossVectors(LR, LD);
-let camV = 0, camSteer = 0;
 function view(dt) {
   camV += (Math.max(0, v) - camV) * ease(2.2, dt); camLat += (lat - camLat) * ease(4, dt); camSteer += (steer - camSteer) * ease(3, dt);
   camS = s;                                                // locked to the car along the road, so it can never judder
@@ -478,10 +491,17 @@ function view(dt) {
   const u = look.dot(LR), w = look.dot(LU); look.addScaledVector(LR, Math.round(u / TEXEL) * TEXEL - u).addScaledVector(LU, Math.round(w / TEXEL) * TEXEL - w);
   sun.target.position.copy(look); sun.position.copy(look).addScaledVector(LD, -57);
 }
-const odo = $('odo'), nameTag = $('name'); let sdt = 1 / 60, slow = 1 / 60, wait = 0, last = 0, time = 0, milesNow = -1, stretch = -1;
+const odo = $('odo'), nameTag = $('name'); let sdt = 1 / 60, wait = 0, last = 0, time = 0, milesNow = -1, stretch = -1;
 function advance(dt) {                                     // split each frame evenly: every frame moves exactly its own share
   const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n; for (let i = 0; i < n; i++) step(h, time += h);
   setWorld(ease(12, dt)); view(dt); scenery(time, dt);
+}
+/* watch real frames in short batches and trade sharpness for smoothness; stop if that doesn't help, because then it isn't the picture */
+let batch = 0, frames = 0, before = 0, vain = 0;
+function tune(raw, now) {
+  if (now < wait || vain > 1) { batch = frames = 0; return; } batch += raw; if (++frames < 24) return; const ms = batch / frames * 1000; batch = frames = 0;
+  if (before) { vain = ms > before * .9 ? vain + 1 : 0; before = 0; if (vain > 1) return; }
+  const r = renderer.getPixelRatio(); if (ms < 19.5 || r <= .5) return; before = ms; ratio = Math.max(.5, r * Math.max(.7, Math.sqrt(14 / ms))); resize(); renderer.render(scene, cam); wait = now + 500;
 }
 function frame(now) {
   const raw = Math.min(.1, (now - last) / 1000 || 1 / 60); last = now; sdt += (raw - sdt) * (Math.abs(raw - sdt) > .012 ? .5 : .12); // timers wobble, screens don't
@@ -489,7 +509,7 @@ function frame(now) {
   const racing = launched && s > GRID && s < FIN, miles = racing ? -1 - rivals.filter(p => p.s > s).length : 61380 + Math.round(Math.max(0, s) * 1.85);
   if (miles !== milesNow) { milesNow = miles; odo.textContent = racing ? `P${-miles} of 6` : miles.toLocaleString('en-GB') + ' miles'; document.body.classList.toggle('race', racing); }
   const wide = calm ? 100 : Math.round(90 + Math.min(innerWidth < 700 && !racing ? 10 : 35, camV * 1.35)); if (wide !== stretch) nameTag.style.fontStretch = (stretch = wide) + '%'; // the name widens with speed
-  slow += (raw - slow) * .03; if (now > wait && slow > .0225 && renderer.getPixelRatio() > .8) { ratio = renderer.getPixelRatio() * .85; renderer.setPixelRatio(ratio); wait = now + 2500; } // trade sharpness for smoothness
+  tune(raw, now);
   if (engGain) { engGain.gain.setTargetAtTime(loud ? .02 + Math.abs(v) * .0011 : 0, ac.currentTime, .06); eng.frequency.setTargetAtTime(42 + Math.min(60, Math.abs(v)) * 4.2, ac.currentTime, .08); }
   renderer.render(scene, cam);
 }
@@ -497,5 +517,6 @@ function frame(now) {
 morph = 1; for (const p of rivals) p.s = 1700;
 for (const [, at] of STOPS) for (const d of [0, 70, 500]) { s = at + d; setWorld(); scenery(0); view(1); renderer.render(scene, cam); }
 s = 0; lineUp(0); camLat = camV = 0; shownCap = -1; clearTimeout(capTimer); setWorld(); scenery(0); view(1);
-renderer.setAnimationLoop(n => { if (!last) { last = n; wait = n + 2500; canvas.classList.remove('away'); } frame(n); });
-window.__drive = { jump, advance, keys, hold(k) { Object.assign(keys, k); touched = true; }, run(sec, k = {}) { this.hold(k); for (let i = 0; i < sec * 60; i++) advance(1 / 60); setWorld(); }, stop() { renderer.setAnimationLoop(null); }, pose: () => [car.position.x, car.position.z, cam.position.x, cam.position.z, cam.rotation.y], get s() { return s; }, get v() { return v; }, get lat() { return lat; }, get place() { return place6; }, rings: () => rings.map(p => [p.s, p.l, p.pop > 0]), rivals: () => rivals.map(p => Math.round(p.s - s)), hits: () => blocks.filter(b => b.hit).length };
+window.engine.done(); canvas.focus({ preventScroll: true });
+renderer.setAnimationLoop(n => { if (!last) { last = n; wait = n + 1200; canvas.classList.remove('away'); } frame(n); });
+window.__drive = { draw: () => renderer.render(scene, cam), jump, advance, keys, hold(k) { Object.assign(keys, k); touched = true; }, run(sec, k = {}) { this.hold(k); for (let i = 0; i < sec * 60; i++) advance(1 / 60); setWorld(); }, stop() { renderer.setAnimationLoop(null); }, pose: () => [car.position.x, car.position.z, cam.position.x, cam.position.z, cam.rotation.y], get s() { return s; }, get v() { return v; }, get lat() { return lat; }, get place() { return place6; }, rings: () => rings.map(p => [p.s, p.l, p.pop > 0]), rivals: () => rivals.map(p => Math.round(p.s - s)), hits: () => blocks.filter(b => b.hit).length };
