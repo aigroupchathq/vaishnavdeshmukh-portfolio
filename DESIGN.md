@@ -2,7 +2,9 @@
 
 The home page is a drive: `index.html`, `home/drive.css` and `home/drive.js` (Three.js, no build step). `page.html` holds the same work as a page to read, for visitors who prefer it or can't run WebGL.
 
-In the drive, each project is a coloured world that makes you feel its problem: ink fades, paperwork swirls, fog lifts, words fall, reports pile up, the steering is taken away. Captions change with distance in `CAPS`; colours are in `WORLDS`.
+In the drive, each project is a coloured world that makes you feel its problem: ink fades, paperwork swirls, fog lifts, words fall, reports pile up, the steering is taken away. Captions change with distance in `CAPS`; colours, light and weather are in `WORLDS`.
+
+`home/look.js` holds how it looks: sky, land, scenery, car and planets. Every world is a real place with one light direction, three layers of distance and its own plants, stone or buildings. Shapes are simple but shaded from a dark underside to a lit top. Keep any one place under about 200,000 triangles.
 
 The last world is a daydream, not a project: Formula 1 with rockets. Its captions say so. Keep that line clear, because everything before it is real work.
 
