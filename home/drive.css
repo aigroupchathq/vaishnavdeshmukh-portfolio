@@ -7,7 +7,7 @@
 @font-face{font-family:"Shadows Into Light";src:url(fonts/hand-shadows-into-light.woff2) format("woff2")}
 @font-face{font-family:"Over the Rainbow";src:url(fonts/hand-over-the-rainbow.woff2) format("woff2")}
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
-body{--ink:#fff;--low:#4a1a26;--head:#a5143c;--sky:#ff8a58;--g:clamp(16px,3vw,40px);background:var(--sky);color:var(--ink);font:450 17px/1.4 Anek,"Trebuchet MS",sans-serif;transition:color .5s;-webkit-user-select:none;user-select:none;display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr);height:100dvh}
+body{--ink:#fff;--head:#0a0713;--sky:#4a1626;--g:clamp(16px,3vw,40px);background:var(--sky);color:var(--ink);font:450 17px/1.4 Anek,"Trebuchet MS",sans-serif;transition:color .5s;-webkit-user-select:none;user-select:none;display:grid;grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr);height:100dvh}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0;cursor:grab;transition:opacity .28s ease}#c.away{opacity:0}#c:active{cursor:grabbing}
 header,#cap,#nav,#next{position:relative;z-index:2}#cap{pointer-events:none}#cap a,#cap button{pointer-events:auto}#nav,#next{color:#fff}body::before,body::after{content:"";position:fixed;inset:0 0 auto;height:210px;z-index:1;pointer-events:none;background:linear-gradient(var(--head),transparent);opacity:.72}body::after{inset:auto 0 0;height:130px;background:linear-gradient(transparent,var(--low) 85%);opacity:.9}
 header{grid-row:1;display:flex;gap:0 24px;align-items:center;padding:4px var(--g) 0;white-space:nowrap}header b{margin-right:auto;font-weight:800;font-size:18px;letter-spacing:-.01em}
@@ -27,3 +27,7 @@ noscript{grid-row:2}
 @media(max-width:700px){body.race #odo{display:block}body.race header a{display:none}}
 @media(max-width:429px){#cap h1{font-size:21px}}
 @media(max-width:389px){header{gap:0 12px;font-size:14px}header b{font-size:15px}#cap{font-size:15px}#cap h1{font-size:20px}#li a{margin-right:14px}}
+
+/* the words sit low on the left, out of the picture's way; on phones they stay on top */
+@media(min-width:701px){#cap{position:fixed;left:var(--g);bottom:78px;width:min(35vw,470px);height:auto;padding:0;display:block}#cap h1{font-size:clamp(26px,2.9vw,46px);margin-bottom:10px}#cap p{max-width:36ch}body::after{height:330px!important;background:radial-gradient(120% 100% at 0 100%,rgba(4,3,8,.86),rgba(4,3,8,.45) 40%,transparent 68%),linear-gradient(transparent 55%,rgba(4,3,8,.8) 95%)!important;opacity:1!important}body::before{height:120px!important}}
+@media(max-width:700px){body::before{height:260px!important;opacity:.9!important}body::after{background:linear-gradient(transparent,rgba(4,3,8,.85) 80%)!important}}

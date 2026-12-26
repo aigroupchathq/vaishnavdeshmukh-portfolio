@@ -4,7 +4,7 @@ The home page is a drive: `index.html`, `home/drive.css` and `home/drive.js` (Th
 
 In the drive, each project is a coloured world that makes you feel its problem: ink fades, paperwork swirls, fog lifts, words fall, reports pile up, the steering is taken away. Captions change with distance in `CAPS`; colours, light and weather are in `WORLDS`.
 
-`home/look.js` holds how it looks: sky, land, scenery, car and planets. Every world is a real place with one light direction, three layers of distance and its own plants, stone or buildings. Shapes are simple but shaded from a dark underside to a lit top. Keep any one place under about 200,000 triangles.
+The drive is one city, on one night, after rain. Each project is a district lit in its own colour (`neon` in `WORLDS`). `home/city.js` holds the street: wet road, buildings, signs, bridge and tunnel. `home/look.js` holds the sky, the car and the planets. Things that matter glow; everything else stays dark, so the project's light does the talking. The road is a real mirror: things lying flat on it go in layer 1, which the mirror skips. A single invalid colour turns the whole screen black through the glow, so never raise a negative number to a power in a shader.
 
 The last world is a daydream, not a project: Formula 1 with rockets. Its captions say so. Keep that line clear, because everything before it is real work.
 
