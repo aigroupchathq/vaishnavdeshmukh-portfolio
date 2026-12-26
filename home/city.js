@@ -1,11 +1,11 @@
 /* The city after rain: wet road, buildings, signs, bridge and tunnel. drive.js decides where the car is; this decides what's there. */
 import * as THREE from 'three';
-import { NOISE, KIT, paint, join, move, cyl, box, rand, halo } from './look.js';
+import { NOISE, nz, KIT, paint, join, move, cyl, box, rand, halo } from './look.js';
 
 export const LAMP = 26, KERB = 7.8;                         // a street lamp every 26 m, on alternate sides
 const FOG = 'uniform vec3 haze;uniform vec2 fogR;vec3 mist(vec3 c,float d){float f=smoothstep(fogR.x,fogR.y,d);return mix(c,haze,f);}';
 /* one set of uniforms shared by everything in the street, so a district changes everywhere at once */
-export const U = { haze: { value: new THREE.Color() }, fogR: { value: new THREE.Vector2(20, 300) }, neon: { value: new THREE.Color() }, road: { value: new THREE.Color() }, T: { value: 0 }, water: { value: 0 }, race: { value: 0 }, dry: { value: 0 }, mirror: { value: null }, mm: { value: new THREE.Matrix4() }, lampOn: { value: 1 } };
+export const U = { haze: { value: new THREE.Color() }, fogR: { value: new THREE.Vector2(20, 300) }, neon: { value: new THREE.Color() }, road: { value: new THREE.Color() }, T: { value: 0 }, water: { value: 0 }, race: { value: 0 }, dry: { value: 0 }, mirror: { value: null }, mm: { value: new THREE.Matrix4() }, lampOn: { value: 1 }, nz };
 
 /* ---------- mirror: the street drawn once more from under the road, small and soft ---------- */
 export function makeMirror() {
@@ -21,7 +21,7 @@ export function makeMirror() {
 
 /* ---------- road, pavement and water, all in one surface ---------- */
 export function wetMaterial(taps) {
-  return new THREE.ShaderMaterial({ uniforms: U, defines: { TAPS: taps }, toneMapped: false,
+  return new THREE.ShaderMaterial({ uniforms: U, defines: { TAPS: taps, MIRROR: '1.' }, toneMapped: false,
     vertexShader: 'attribute vec2 along;varying vec2 al;varying vec3 wp;varying vec4 mu;uniform mat4 mm;void main(){al=along;vec4 w=modelMatrix*vec4(position,1.);wp=w.xyz;mu=mm*w;gl_Position=projectionMatrix*viewMatrix*w;}',
     fragmentShader: `varying vec2 al;varying vec3 wp;varying vec4 mu;uniform vec3 neon,road;uniform float T,water,race,dry,lampOn;uniform sampler2D mirror;${NOISE}${FOG}
 void main(){vec3 v=wp-cameraPosition;float dist=length(v),x=al.x,ax=abs(x),near=1.-smoothstep(10.,55.,dist),aa=.015+dist*.0016;
@@ -42,9 +42,9 @@ c*=vec3(.16)+haze*1.6+vec3(1.,.66,.36)*pool*3.3+neon*.55*smoothstep(4.,12.,ax)*(
 vec2 uv=mu.xy/mu.w;float cosv=clamp(-v.y/dist,0.,1.),fr=mix(.16,1.,pow(1.-cosv,3.2));
 float rough=mix(1.,.1,puddle);rough=mix(rough,.8,pave*.7);rough=mix(rough,1.35,dry);
 float sea=water*smoothstep(8.6,8.8,ax);vec2 rip=vec2(n2(wp.xz*vec2(.9,.35)+T*.35)-.5,n2(wp.xz*vec2(.6,1.3)-T*.3)-.5);
-vec2 jit=mix(vec2(fine-.5,n2(wp.zx*6.)-.5)*rough*.018,rip*.05,sea);float len=mix(rough*.075,.05,sea);
+vec2 jit=mix(vec2(fine-.5,n2(wp.zx*6.)-.5)*rough*.018*(1.-smoothstep(12.,70.,dist)),rip*.05,sea);float len=mix(rough*.075,.05,sea);
 vec3 r=vec3(0.);float ws=0.;for(int i=0;i<TAPS;i++){float q=(float(i)+h2(gl_FragCoord.xy*.37)*.9)/float(TAPS)-.45;float w=1.-abs(q);r+=texture2D(mirror,clamp(uv+jit+vec2(jit.x*q*2.,q*len),.002,.998)).rgb*w;ws+=w;}r/=ws;
-float amt=fr*mix(mix(.62,1.,puddle),.5,pave)*(1.-dry*.75);
+float amt=MIRROR*fr*mix(mix(.62,1.,puddle),.5,pave)*(1.-dry*.75);
 c=mix(c,vec3(.006,.01,.022)+haze*.12,sea);amt=mix(amt,mix(.55,1.,fr),sea);amt*=1.-smoothstep(.2,2.5,wp.y);
 c=c*(1.-amt*.55)+r*amt;
 gl_FragColor=vec4(mist(c,dist),1.);}` });
@@ -118,8 +118,8 @@ export function makeCity(scene, place, low) {
   O.rotation.order = 'YXZ'; const parts = [];
   /* everything is cut into lengths of road, so only what's near is drawn */
   const CUT = 170, keep = (o, a, b) => { o.frustumCulled = false; scene.add(o); parts.push([o, a, b]); return o; };
-  const lay = (geo, mat, list, extra) => { const by = new Map(); for (const i of list) { const k = Math.floor(i.s / CUT); by.has(k) ? by.get(k).push(i) : by.set(k, [i]); }
-    for (const [k, l] of by) { const g = extra ? geo.clone() : geo, im = new THREE.InstancedMesh(g, mat, l.length); l.forEach((i, n) => { im.setMatrixAt(n, i.m); im.setColorAt(n, i.c); }); if (extra) for (const [name, size] of Object.entries(extra)) { const a = new Float32Array(l.length * size); l.forEach((i, n) => a.set(size === 1 ? [i[name]] : i[name], n * size)); g.setAttribute(name, new THREE.InstancedBufferAttribute(a, size)); } keep(im, k * CUT, (k + 1) * CUT); } };
+  const lay = (geo, mat, list, extra, pre) => { const by = new Map(); for (const i of list) { const k = Math.floor(i.s / CUT); by.has(k) ? by.get(k).push(i) : by.set(k, [i]); }
+    for (const [k, l] of by) { const g = extra ? geo.clone() : geo, im = new THREE.InstancedMesh(g, mat, l.length); if (pre) l.sort((a, b) => a.s - b.s); l.forEach((i, n) => { im.setMatrixAt(n, i.m); im.setColorAt(n, i.c); }); if (extra) for (const [name, size] of Object.entries(extra)) { const a = new Float32Array(l.length * size); l.forEach((i, n) => a.set(size === 1 ? [i[name]] : i[name], n * size)); g.setAttribute(name, new THREE.InstancedBufferAttribute(a, size)); } if (pre) { const p = new THREE.InstancedMesh(geo, pre, l.length); p.instanceMatrix = im.instanceMatrix; p.renderOrder = -2; keep(p, k * CUT, (k + 1) * CUT); } keep(im, k * CUT, (k + 1) * CUT); } };
   const at = (s, lat, y = 0, ry = 0, sx = 1, sy = sx, sz = sx) => { place(O, s, lat, y); O.rotation.y += ry; O.scale.set(sx, sy, sz); O.updateMatrix(); return O.matrix.clone(); };
   const glow = (list, size, op) => { const by = new Map(); for (const g of list) { const k = Math.floor(g[0] / CUT); by.has(k) ? by.get(k).push(g) : by.set(k, [g]); } for (const [k, l] of by) keep(halo(l.flatMap(g => { place(O, g[0], g[1], g[2]); return O.position.toArray(); }), l.flatMap(g => c.set(g[3]).toArray()), size, op), k * CUT, (k + 1) * CUT); };
 
@@ -136,7 +136,7 @@ export function makeCity(scene, place, low) {
     s += w; n++;
   }
   for (const side of [-1, 1]) for (let s = -20; s < 1420; s += 17) { const r = k => rand(n * 2.37 + k * 5.1), river = s > 1085 && s < 1335, F = river ? 95 + r(1) * 70 : 38 + r(1) * 46, w = 13 + r(2) * 9, h = river ? 22 + r(3) * 62 : 32 + Math.pow(r(3), 1.5) * 62; n++; if (s > 1335) continue; walls.push({ s, m: at(s, side * F, 0, 0, w, h, w), c: new THREE.Color(hue(Math.min(s, 1105), r(4))), info: [r(5), 1 + Math.floor(r(6) * 2), 0, r(7)] }); if (r(8) > .5) tips.push([s, side * F, h + 1.5, '#ff2a2a']); }
-  lay(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), wallMaterial(), walls, { info: 4 });
+  lay(new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), wallMaterial(), walls, { info: 4 }, new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2, fog: false })); // shapes first, surfaces second: a hidden wall is never painted
   const plane = new THREE.PlaneGeometry(1, 1); lay(plane, signMaterial(atlas(TALL, 6, 2, 170, 510, true), 6, 2), tall, { cell: 1 }); lay(plane, signMaterial(atlas(WIDE, 4, 4, 512, 96), 4, 4), wide, { cell: 1 });
   lay(paint(move(box(1.5, .06, 1), 0, 0, 0, 0, 0, 0), '#999', '#fff'), solid, awn);
   lay(join([paint(cyl(1.3, 1.3, 2.3, 14).translate(0, 1.3, 0), '#2a1c18', '#4a332a'), paint(new THREE.ConeGeometry(1.45, .9, 14).translate(0, 4, 0), '#1c1c24'), ...[0, 1, 2, 3].map(i => paint(move(cyl(.06, .06, 1.4, 5), Math.cos(i * 1.57) * .9, 0, Math.sin(i * 1.57) * .9), '#111'))]), solid, tanks); glow(tips, 5, .8);
@@ -189,7 +189,7 @@ export function makeCity(scene, place, low) {
 /* leaves: broken colour, and ragged where the crown meets the sky */
 function leafy() {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#060c09' });
-  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 lp;varying vec3 vn;').replace('#include <project_vertex>', '#include <project_vertex>\nlp=position*2.1;vn=normalize(transformedNormal);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 lp;varying vec3 vn;${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
+  m.onBeforeCompile = s => { s.uniforms.nz = nz; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 lp;varying vec3 vn;').replace('#include <project_vertex>', '#include <project_vertex>\nlp=position*2.1;vn=normalize(transformedNormal);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 lp;varying vec3 vn;${NOISE}`).replace('#include <color_fragment>', `#include <color_fragment>
 float crown=smoothstep(6.6,7.2,lp.y),n=n2(lp.xy*2.6+lp.z*1.9)*.5+n2(lp.zy*5.3+lp.x*3.7)*.5,edge=1.-abs(dot(normalize(vn),normalize(vViewPosition)));
 if(crown>.5&&n<smoothstep(.45,1.,edge)*.62+.12)discard;diffuseColor.rgb*=mix(1.,.35+1.35*n,crown);`); };
   return m;

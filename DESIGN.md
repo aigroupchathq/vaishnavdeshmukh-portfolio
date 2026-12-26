@@ -46,3 +46,5 @@ The service book uses a different handwriting for each owner: Homemade Apple, No
 Cards, pills, rounded boxes, gradients, monospace labels and numbered eyebrows.
 
 Nothing may jolt. The car drives itself, slows wherever there is a link to read (`slowAt`), rolls up to the start line, and dissolves between worlds when you jump. Scrolling sets a speed rather than kicking the car. If the drive cannot start, `window.engine` in `index.html` says so instead of leaving a blank page.
+
+**Smooth first, sharp second.** While loading, the drive times its heaviest places on the visitor's own device and picks one of six settings (`TIERS`) that leaves time to spare. If frames still run late it steps down. Never start high and hope. Press F, or tap the name or the miles, to see how it is running.

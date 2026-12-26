@@ -3,20 +3,23 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from './lib/BufferGeometryUtils.js';
 
 export const rand = n => { const q = Math.sin(n * 127.1 + 11.7) * 43758.5453; return q - Math.floor(q); };
+/* soft randomness is looked up, not worked out: it is used millions of times a frame */
+export const nz = (() => { const d = new Uint8Array(65536); for (let i = 0; i < 65536; i++) d[i] = rand(i * 1.37) * 255; const t = new THREE.DataTexture(d, 256, 256, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return { value: t }; })();
 export const NOISE = `
+uniform sampler2D nz;
 float h1(float n){return fract(sin(n*127.1)*43758.5453);}
 float h2(vec2 p){p=fract(p*vec2(123.34,345.45));p+=dot(p,p+34.345);return fract(p.x*p.y);}
 float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h1(i),h1(i+1.),f);}
-float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return texture2D(nz,fract((i+f+.5)/256.)).r;}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*n2(p);p=p*2.03+7.1;a*=.5;}return s;}`;
 
 /* ---------- sky: gradient, sun, cloud and three ridges, all in one cheap dome ---------- */
 export function makeSky() {
   const c = () => ({ value: new THREE.Color() }), f = v => ({ value: v });
-  const u = { sky: c(), top: c(), glow: c(), far: c(), near: c(), sun: f(new THREE.Vector3(0, .2, -1)), disc: f(.05), shape: f(new THREE.Vector3(.1, 0, 3)), stars: f(0), cloud: f(.5), slide: f(0), T: f(0), space: f(0) };
+  const u = { sky: c(), top: c(), glow: c(), far: c(), near: c(), sun: f(new THREE.Vector3(0, .2, -1)), disc: f(.05), shape: f(new THREE.Vector3(.1, 0, 3)), stars: f(0), cloud: f(.5), slide: f(0), T: f(0), space: f(0), nz };
   const m = new THREE.Mesh(new THREE.SphereGeometry(1000, 40, 24), new THREE.ShaderMaterial({
-    uniforms: u, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, toneMapped: false,
-    vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    uniforms: u, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
+    vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=(projectionMatrix*modelViewMatrix*vec4(position,1.)).xyww;}', // at the very back, and drawn last, so covered sky costs nothing
     fragmentShader: `varying vec3 d;uniform vec3 sky,top,glow,far,near,sun,shape;uniform float disc,stars,cloud,slide,T,space;${NOISE}
 vec4 town(float a,float y,float k){float n=46.+k*30.,x=a*n*.5+slide*(3.+k*3.)+k*13.,id=floor(x),f=fract(x),h=(.035+.13*pow(h1(id+k*31.),2.2)+.05*n1(x*.13+k))*shape.x*(1.1-k*.2);float sp=step(.8,h1(id*3.+k))*(1.-smoothstep(.02,.05,abs(f-.5)))*.03;float in1=step(y,h)+step(y,h+sp)*(1.-step(y,h));
 vec2 w=vec2(f*5.,y*(310.-k*60.)),wi=floor(w),wf=abs(fract(w)-.5);float on=step(.66,h2(wi+id*7.+k))*step(max(wf.x,wf.y),.34)*step(y,h-.004);return vec4(on,in1,h2(vec2(id,wi.y)),step(abs(y-h-sp),.0012)*step(.001,sp));}
@@ -33,7 +36,7 @@ vec3 lt=mix(vec3(1.,.66,.36),mix(vec3(.6,.8,1.),near,.45),q.z);col=mix(col,body+
 col=mix(col,sky,(1.-smoothstep(-.03,.004,y))*g);
 gl_FragColor=vec4(col,1.);}`,
   }));
-  m.renderOrder = -10; m.frustumCulled = false; m.u = u; return m;
+  m.renderOrder = 6; m.frustumCulled = false; m.u = u; return m;
 }
 
 /* ---------- geometry kit ---------- */
@@ -78,7 +81,7 @@ const soft = (() => { const c = document.createElement('canvas'); c.width = c.he
 export function halo(pos, col, size, opacity) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const p = new THREE.Points(g, new THREE.PointsMaterial({ size, map: soft, toneMapped: false, vertexColors: true, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); p.frustumCulled = false; return p; }
 /* a soft studio for paint and glass to reflect */
 export function makeStudio(renderer) {
-  const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.SphereGeometry(20, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 d;${NOISE}void main(){vec3 v=normalize(d);float y=v.y,a=atan(v.x,-v.z);vec3 c=vec3(.012,.014,.03)+vec3(.05,.03,.07)*smoothstep(.5,0.,abs(y));float id=floor(a*9.);float w=step(.55,h1(id+3.))*bx(fract(a*9.))*smoothstep(.02,.06,y)*(1.-smoothstep(.25,.5,y));vec3 k=mix(vec3(1.,.6,.3),mix(vec3(1.,.2,.35),vec3(.3,.7,1.),h1(id+8.)),step(.4,h1(id)));c+=k*w*2.6;c+=vec3(1.,.72,.45)*9.*smoothstep(.965,.99,dot(v,normalize(vec3(-.35,.9,-.2))));c+=vec3(1.,.72,.45)*7.*smoothstep(.97,.99,dot(v,normalize(vec3(.5,.75,.6))));gl_FragColor=vec4(c,1.);}`.replace('void main', 'float bx(float f){return smoothstep(.1,.2,f)*(1.-smoothstep(.8,.9,f));}void main') })));
+  const s = new THREE.Scene(); s.add(new THREE.Mesh(new THREE.SphereGeometry(20, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { nz }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 d;${NOISE}void main(){vec3 v=normalize(d);float y=v.y,a=atan(v.x,-v.z);vec3 c=vec3(.012,.014,.03)+vec3(.05,.03,.07)*smoothstep(.5,0.,abs(y));float id=floor(a*9.);float w=step(.55,h1(id+3.))*bx(fract(a*9.))*smoothstep(.02,.06,y)*(1.-smoothstep(.25,.5,y));vec3 k=mix(vec3(1.,.6,.3),mix(vec3(1.,.2,.35),vec3(.3,.7,1.),h1(id+8.)),step(.4,h1(id)));c+=k*w*2.6;c+=vec3(1.,.72,.45)*9.*smoothstep(.965,.99,dot(v,normalize(vec3(-.35,.9,-.2))));c+=vec3(1.,.72,.45)*7.*smoothstep(.97,.99,dot(v,normalize(vec3(.5,.75,.6))));gl_FragColor=vec4(c,1.);}`.replace('void main', 'float bx(float f){return smoothstep(.1,.2,f)*(1.-smoothstep(.8,.9,f));}void main') })));
   const p = new THREE.PMREMGenerator(renderer), t = p.fromScene(s, .02).texture; p.dispose(); return t;
 }
 
@@ -135,7 +138,7 @@ export function makeCar(plate) {
 
 /* ---------- planets ---------- */
 export function planetMat(cols, { bands = 1, seed = 1, rim = '#ffffff', map = null } = {}) {
-  const u = { a: { value: C(cols[0]) }, b: { value: C(cols[1]) }, c: { value: C(cols[2]) }, rim: { value: C(rim) }, bands: { value: bands }, seed: { value: seed }, map: { value: map }, sun: { value: new THREE.Vector3(-.75, .45, .5).normalize() } };
+  const u = { a: { value: C(cols[0]) }, b: { value: C(cols[1]) }, c: { value: C(cols[2]) }, rim: { value: C(rim) }, bands: { value: bands }, seed: { value: seed }, map: { value: map }, nz, sun: { value: new THREE.Vector3(-.75, .45, .5).normalize() } };
   return new THREE.ShaderMaterial({ uniforms: u, toneMapped: false, defines: map ? { MAP: 1 } : {},
     vertexShader: 'varying vec3 p,n,w;varying vec2 q;void main(){p=normalize(position);q=uv;n=normalize(mat3(modelMatrix)*normal);vec4 m=modelMatrix*vec4(position,1.);w=m.xyz;gl_Position=projectionMatrix*viewMatrix*m;}',
     fragmentShader: `varying vec3 p,n,w;varying vec2 q;uniform vec3 a,b,c,rim,sun;uniform float bands,seed;uniform sampler2D map;${NOISE}
