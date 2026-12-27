@@ -51,11 +51,13 @@ Nothing may jolt. The car drives itself, slows wherever there is a link to read 
 
 ## Questions (the home page)
 
-Each project opens with the question behind it, and the answer is the real product. Two scenes exist so far: Datum Atelier and iTHINK. `drive.html` keeps the night city as an unlinked experiment.
+Each project opens with the question behind it, and the answer is the real product. Three scenes exist so far: Datum Atelier, iTHINK and The Driver of God. `drive.html` keeps the night city as an unlinked experiment.
 
 - `home/q/scene.js` turns scrolling into a film: the question, the service book, the record. `home/q/shader.js` lights a flat page and an exact pen in one pass; `home/q/paper.js` writes the book.
 - The car's story comes from Datum Atelier's own film, and the record follows that app's timeline: Archivo, IBM Plex Mono, Inter, crimson only for the line, its symbols and the one main button. Follow Datum's wording rules: a person is a keeper, and nothing is called verified.
 - `home/q/kit.js` is what scenes share: the one-rectangle drawing, the gliding scroll and the drop in sharpness when a device is slow. Start a new scene from it.
 - `home/q/glass.js` is iTHINK: thoughts written on a fogged window, then the app's own "fire a thought" exercise, where the visitor is asked to do nothing. Keep iTHINK's honesty: no scores, no claims to read the brain, nothing typed is stored or sent. Don't use glowing brains.
+- `home/q/reins.js` is The Driver of God. The horse is Daisy, from Eadweard Muybridge's cyanotype sheet of 1884-86 (Smithsonian National Museum of American History, PG.003856.0758, public domain, `SIA-2004-47553`). `daisy.webp` holds one stride as 72 pictures, 8 across: the 20 originals sit three apart, the in-betweens were computed, and pictures 58 to 71 bridge a gap in the original sheet. Write "Daisy", not "she": the museum doesn't say.
+- The four links and their quotes come from the essay. The Sanskrit is Katha Upanishad 1.3.3 only; don't cite 1.3.4 unless its text is there too.
 - Use photographs or real product screens. If something can only be shown as a toy, leave it out.
 - Without motion or 3D graphics, the same story stands still on the page.

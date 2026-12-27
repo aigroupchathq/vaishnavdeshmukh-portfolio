@@ -3,6 +3,8 @@
 @font-face{font-family:Plex;src:url(../fonts/plex-mono.woff2) format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:Inter;src:url(../fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:Jakarta;src:url(../fonts/jakarta.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:News;src:url(../fonts/newsreader.woff2) format("woff2");font-weight:380 600;font-display:swap}
+@font-face{font-family:Tiro;src:url(../fonts/tiro-sanskrit.woff2) format("woff2");font-display:swap}
 @font-face{font-family:One;src:url(../fonts/hand-homemade-apple.woff2) format("woff2")}
 @font-face{font-family:Two;src:url(../fonts/hand-nothing-you-could-do.woff2) format("woff2")}
 @font-face{font-family:Three;src:url(../fonts/hand-shadows-into-light.woff2) format("woff2")}
@@ -17,8 +19,8 @@ header{position:fixed;inset:0 0 auto;z-index:5;display:flex;justify-content:spac
 header b{font-weight:600}header a{padding:12px 0}nav{display:flex;gap:clamp(13px,2vw,28px)}
 .stage{position:relative;overflow:hidden;background:#050506}
 .film .tall:not(.flat) .stage{position:sticky;top:0;height:100vh;height:100lvh}
-.film #scene:not(.flat){height:1080vh}.film #ithink:not(.flat){height:860vh}
-#c,#gc{position:absolute;inset:0;width:100%;height:100%;display:block}
+.film #scene:not(.flat){height:1080vh}.film #ithink:not(.flat){height:860vh}.film #driver:not(.flat){height:1000vh}
+#c,#gc,#dc{position:absolute;inset:0;width:100%;height:100%;display:block}
 #question{position:absolute;left:var(--g);bottom:calc(max(5vh,30px) + var(--b));font-size:min(12.6vw,23vh);font-weight:560;font-stretch:100%;letter-spacing:-.05em;line-height:.86;margin-left:-.045em}
 #question i{font-style:normal}
 #question s{text-decoration:none;display:inline-block}
@@ -92,6 +94,25 @@ button:hover{background:#dd1d3c}button.back{background:#1d1f25}button.back:hover
 #answer2{background:#0b1210;min-height:92vh}#answer2 img{width:64%;object-position:50% 100%;filter:brightness(.72)}#answer2>div{padding-top:22vh;max-width:760px}#answer2 h2{font-family:Jakarta,sans-serif;font-weight:600;letter-spacing:-.055em}#answer2 p{font-family:Jakarta,sans-serif}
 @media(max-width:760px){#gline{font-size:36px}#gpanel{width:auto;right:var(--g);bottom:calc(max(3vh,20px) + var(--b))}#gsay{font-size:38px}#gtell{font-size:16px;margin:8px 0 12px}#steps{margin-top:16px;gap:14px;font-size:13px}#answer2 img{width:100%;height:56%}#answer2>div{padding-top:44svh}}
 
+/* The Driver of God: its own serif, printed in Prussian blue */
+#driver{--ink:#10315f;color:var(--ink)}#driver .stage{background:#f1ecdc}
+header{transition:background .4s}.blue header{background:linear-gradient(#0b2850f5 35%,#0b285000)}
+#who,#dline,#dsay{font-family:News,Georgia,serif;font-weight:440;letter-spacing:-.045em;text-wrap:balance}
+#who{position:absolute;left:var(--g);top:18%;font-size:min(10.4vw,21vh);line-height:.82;max-width:4em;margin-left:-.05em}
+#dline{position:absolute;left:var(--g);top:17%;font-size:clamp(38px,5vw,84px);line-height:.98;max-width:7.2em;opacity:0}
+#verse{position:absolute;inset:0;margin:0;padding:0 var(--g);display:flex;flex-direction:column;justify-content:center;gap:5vh;color:#f3eede;opacity:0;visibility:hidden}
+#verse blockquote{margin:0;font:400 min(5.6vw,11vh)/1.36 Tiro,serif}#verse span{white-space:nowrap}
+#verse figcaption{font:440 clamp(22px,2.3vw,36px)/1.25 News,Georgia,serif;letter-spacing:-.015em;max-width:27em}#verse cite{display:block;font:400 16px/1.4 Inter,sans-serif;letter-spacing:0;margin-top:18px;color:#b9cbe0}
+#parts{list-style:none;margin:0;padding:0;opacity:0;font:500 clamp(18px,1.7vw,26px)/1 News,Georgia,serif}#parts li{position:absolute;left:0;top:0;white-space:nowrap;color:#a63214;text-shadow:0 0 6px #f1ecdc}
+#parts li::after{content:"";position:absolute;background:#cf4a22;width:1.5px;height:var(--l,60px);left:50%;top:calc(100% + 7px)}#parts li.up::after{top:auto;bottom:calc(100% + 7px)}#parts li.side::after{width:var(--l);height:1.5px;top:50%;left:calc(100% + 7px)}
+#dpanel{position:absolute;left:var(--g);top:17%;width:min(37vw,520px);opacity:0;visibility:hidden}
+#dsay{font-size:clamp(46px,5.6vw,92px);line-height:.92;min-height:1.84em;display:flex;align-items:flex-end}#dtell{font:440 clamp(20px,1.65vw,26px)/1.3 News,Georgia,serif;min-height:3.9em;margin:18px 0 14px;max-width:18em;text-wrap:balance}
+#dpanel>div{transition:color .2s}#dsay{white-space:nowrap}#dpanel.deep>div{color:#f3eede}
+#reins{background:var(--ink);border-radius:3px;min-height:64px;padding:0 34px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .15s,background .2s,color .2s}#reins:hover{background:#0a2348}#reins.on{transform:scale(.97)}.deep #reins{background:#f3eede;color:var(--ink)}
+#answer3{background:#0c2a52;color:#f3eede;min-height:100vh}#answer3 h2,#answer3 p{font-family:News,Georgia,serif}#answer3 h2{font-weight:440;letter-spacing:-.045em}#answer3 p{font-size:clamp(19px,1.5vw,23px);line-height:1.4}#answer3>div{max-width:min(54vw,820px)}
+#answer3 img{width:46%;height:auto;top:50%;transform:translateY(-50%);-webkit-mask:none;mask:none}#answer3 small{color:#b9cbe0}
+@media(max-width:760px){header b span{display:none}#who{font-size:25vw;top:14.5%}#dline{font-size:44px;top:14%}#verse blockquote{font-size:9.4vw}#verse blockquote span{display:block}#verse br{display:none}#dpanel{width:auto;right:var(--g);top:11.5%}#dsay{font-size:46px;min-height:1.84em}#dtell{margin:10px 0 0;min-height:2.7em}#reins{position:absolute;left:0;right:0;top:calc(100lvh - 11.5vh - var(--b) - 116px);width:100%}#answer3 img{width:100%;top:0;transform:none}#answer3>div{max-width:none;padding-top:calc(75vw + 40px)}}
+
 /* no motion, or no 3D graphics: the same story, standing still */
 :is(.still #scene,#scene.flat) .stage{padding:0 var(--g) 60px;display:grid;gap:56px;background:linear-gradient(#05050699,#050506d9 70vh,#050506 99vh),url(car.webp) 60% 0/auto 100vh no-repeat #050506}
 :is(.still,.flat) #c,:is(.still,.flat) #keeper,:is(.still,.flat) #miles{display:none}
@@ -103,3 +124,6 @@ button:hover{background:#dd1d3c}button.back{background:#1d1f25}button.back:hover
 :is(.still #ithink,#ithink.flat) .stage{padding:20vh var(--g) 60px;display:grid;gap:44px;background:linear-gradient(#0b121088,#0b1210e6),url(outside.webp) 50% 30%/cover}
 :is(.still #ithink,#ithink.flat) :is(#ask,#gline,#gpanel){position:static;clip-path:none;overflow:visible;width:auto;height:auto;opacity:1;visibility:visible;max-width:640px}
 :is(.still #ithink,#ithink.flat) #ask{font:600 clamp(42px,7vw,104px)/1 Jakarta,sans-serif;letter-spacing:-.055em;max-width:9em}#ithink.flat #gc,.still #gc{display:none}
+
+:is(.still #driver,#driver.flat) .stage{padding:18vh var(--g) 70px;display:grid;gap:40px}:is(.still #driver,#driver.flat) :is(#who,#dline,#verse,#dpanel){position:static;opacity:1;visibility:visible;width:auto;max-width:900px}
+:is(.still #driver,#driver.flat) #verse{background:#0c2a52;padding:40px 28px;gap:24px}:is(.still #driver,#driver.flat) :is(#dc,#parts){display:none}:is(.still #driver,#driver.flat) #verse blockquote{font-size:min(5vw,46px)}:is(.still #driver,#driver.flat) #reins{position:static}:is(.still #driver,#driver.flat) .deep>div{color:inherit}

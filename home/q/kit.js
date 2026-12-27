@@ -9,9 +9,9 @@ export function pane(cv, frag) { // a canvas filled by one shader; null when thi
   const P = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, frag]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(h)); return null; } gl.attachShader(P, h); }
   gl.linkProgram(P); gl.useProgram(P); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(P, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
   const U = new Proxy({}, { get: (o, k) => o[k] ??= gl.getUniformLocation(P, k) }); let count = 0;
-  function tex(name, src, { repeat = false, mip = true } = {}) { // returns a function that swaps the picture
+  function tex(name, src, { repeat = false, mip = true, grey = false } = {}) { // returns a function that swaps the picture
     const n = count++, id = gl.createTexture(), wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
-    const put = s => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, id); if (s.d) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, s.N, s.N, 0, gl.RGBA, gl.UNSIGNED_BYTE, s.d); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s); if (mip) gl.generateMipmap(gl.TEXTURE_2D); };
+    const put = s => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, id); if (s.d) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, s.N, s.N, 0, gl.RGBA, gl.UNSIGNED_BYTE, s.d); else if (grey) { gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, s); } else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s); if (mip) gl.generateMipmap(gl.TEXTURE_2D); };
     put(src); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap); gl.uniform1i(U[name], n); return put;
   }
   return { gl, U, tex, paint: () => gl.drawArrays(gl.TRIANGLES, 0, 3) };
