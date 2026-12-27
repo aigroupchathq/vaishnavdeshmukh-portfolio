@@ -2,49 +2,59 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vaishnav Deshmukh, product and systems designer</title>
-<meta name="claude:search" content="A portfolio you drive through. Steer a small white car down a road where each project is a coloured world: a fading service book, a storm of school paperwork, fog that lifts with clearer instructions, giant Hindi and Urdu words to smash, a pothole with twelve reports, a giant brain, a stretch where the car steers itself, and a rocket race round Saturn at the end.">
-<meta name="description" content="Vaishnav Deshmukh is a product and systems designer in London. Drive through the work: Datum Atelier, Vedic Tree OS, Rulers Language, Hidden Leaf Studio and more.">
+<meta name="description" content="What does a car remember? Datum Atelier, designed and built by Vaishnav Deshmukh, product and systems designer in London.">
 <link rel="canonical" href="https://aigroupchathq.github.io/vaishnavdeshmukh-portfolio/">
-<meta name="theme-color" content="#0a0713">
+<meta name="theme-color" content="#050506">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://aigroupchathq.github.io/vaishnavdeshmukh-portfolio/">
-<meta property="og:title" content="Vaishnav Deshmukh, product and systems designer">
-<meta property="og:description" content="A portfolio you drive through.">
-<meta property="og:image" content="https://aigroupchathq.github.io/vaishnavdeshmukh-portfolio/home/share.jpg">
+<meta property="og:title" content="What does a car remember?">
+<meta property="og:description" content="Datum Atelier, designed and built by Vaishnav Deshmukh, product and systems designer in London.">
+<meta property="og:image" content="https://aigroupchathq.github.io/vaishnavdeshmukh-portfolio/home/q/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23b31e30' d='M0 0h32v32H0z'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='4' d='m8 9 8 15 8-15'/%3E%3C/svg%3E">
-<link rel="preload" href="home/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="home/drive.css">
-<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
-<link rel="modulepreload" href="three.module.min.js">
-<link rel="modulepreload" href="home/drive.js">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23c8102e' d='M0 0h32v32H0z'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='4' d='m8 9 8 15 8-15'/%3E%3C/svg%3E">
+<link rel="preload" href="home/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="home/q/car.webp" as="image">
+<link rel="stylesheet" href="home/q/scene.css">
+<script>document.documentElement.className = matchMedia('(prefers-reduced-motion:reduce)').matches ? 'still' : 'film'</script>
 </head>
 <body>
-<canvas id="c" class="away" tabindex="0" aria-label="A road through Vaishnav's projects. Hold the up arrow to drive, left and right to steer. The same work is available as a page."></canvas>
-<header><b id="name">Vaishnav Deshmukh</b><span id="odo" aria-hidden="true"></span><a href="page.html">Read it as a page</a><button id="snd" type="button" aria-pressed="false">Sound off</button></header>
-<main id="cap" aria-live="polite"><h1 id="ti">I design software. Drive through it.</h1><p id="tx">Starting the car.</p><p id="li"></p></main>
-<button id="next" type="button"></button>
-<nav id="nav" aria-label="Jump to a project"></nav>
-<noscript><p><a href="page.html">Read the portfolio as a page</a></p></noscript>
-<script>
-/* Plain script, so it still speaks up when the drive itself cannot load */
-window.engine = (() => {
-  const $ = id => document.getElementById(id), light = location.hash === '#light'; let up = false, failed = false;
-  const again = () => { location.hash = 'light'; location.reload(); };
-  const say = (t, x) => { $('ti').textContent = t; $('tx').textContent = x; $('li').innerHTML = '<a href="page.html">Read it as a page</a><button type="button">Try again</button>'; $('li').lastChild.onclick = again; $('cap').classList.remove('out'); };
-  addEventListener('error', e => { if (!up && (e.target.tagName === 'SCRIPT' || /home\/|three/.test(e.filename || ''))) api.fail(e.message || 'A file didn’t load'); }, true);
-  addEventListener('unhandledrejection', e => { if (!up) api.fail(String(e.reason?.message || 'A file didn’t load')); });
-  setTimeout(() => { if (!up && !failed) say('Still starting.', 'This is taking longer than it should.'); }, 25000);
-  const api = { done() { up = true; }, fail(why) {
-    if (failed) return; failed = true; $('c').classList.add('away');
-    if (why === 'no-3d') return say('The drive can’t start here.', 'This browser has 3D graphics switched off. Turn on graphics acceleration in its settings, or try another browser.');
-    light ? say('The drive couldn’t start.', why + '.') : again();
-  } };
-  return api;
-})();
-</script>
-<script type="module" src="home/drive.js"></script>
+<a class="skip" href="#answer">Skip to the answer</a>
+<header><b>Vaishnav Deshmukh</b><a href="page.html">All work</a></header>
+<main>
+<section id="scene" aria-label="Datum Atelier">
+  <div id="stage">
+    <canvas id="c" aria-hidden="true"></canvas>
+    <h1 id="question" aria-label="What does a car remember?"><span aria-hidden="true">What does<br>a car<br><i>remember?</i></span></h1>
+    <p id="keeper" aria-hidden="true"><b></b><span></span></p>
+    <p id="miles" aria-hidden="true"><b></b><span>miles</span></p>
+    <p id="line" aria-hidden="true"></p>
+    <div id="after">
+      <h2 id="say">Now sell the car.</h2>
+      <p id="tell">Go on. See what goes with it, and what stays with you.</p>
+      <button id="hand" type="button">Hand it on</button>
+      <ul id="tray" aria-label="Stays with you"></ul>
+    </div>
+    <div id="record" aria-label="A sample car record in Datum Atelier">
+      <div id="top"><p id="model">Fictional car, 1991</p><h3>Coupé</h3></div>
+      <ol id="rows"></ol>
+    </div>
+  </div>
+</section>
+<section id="answer">
+  <img loading="lazy" src="home/q/seat.webp" width="1200" height="1800" alt="The red steering wheel and seats of an old car, seen past its open door">
+  <div>
+    <h2>What happened to it. Not what’s private to you.</h2>
+    <p>A car’s history usually lives in a glovebox, and thins out with every owner. Datum Atelier keeps services, mileage and drives on one line, and passes that line on with the car. Your notes, photos and receipts stay behind.</p>
+    <p>I’m designing and building it. The app is in development.</p>
+    <p class="go"><a href="https://datumatelier.uk/">Visit Datum Atelier</a><a href="page.html">See my other work</a><a href="mailto:deshmukhvaishnav@gmail.com">Email me</a></p>
+    <small>Photographs: Egor Vikhrev and Stephanie Valencia, Unsplash. The car, its keepers and every entry are imagined.</small>
+  </div>
+</section>
+</main>
+<script type="module" src="home/q/scene.js"></script>
 </body>
 </html>

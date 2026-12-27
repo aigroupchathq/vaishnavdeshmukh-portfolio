@@ -48,3 +48,12 @@ Cards, pills, rounded boxes, gradients, monospace labels and numbered eyebrows.
 Nothing may jolt. The car drives itself, slows wherever there is a link to read (`slowAt`), rolls up to the start line, and dissolves between worlds when you jump. Scrolling sets a speed rather than kicking the car. If the drive cannot start, `window.engine` in `index.html` says so instead of leaving a blank page.
 
 **Smooth first, sharp second.** While loading, the drive times its heaviest places on the visitor's own device and picks one of six settings (`TIERS`) that leaves time to spare. If frames still run late it steps down. Never start high and hope. Press F, or tap the name or the miles, to see how it is running.
+
+## Questions (the home page)
+
+Each project opens with the question behind it, and the answer is the real product. One scene exists so far: Datum Atelier. `drive.html` keeps the night city as an unlinked experiment.
+
+- `home/q/scene.js` turns scrolling into a film: the question, the service book, the record. `home/q/shader.js` lights a flat page and an exact pen in one pass; `home/q/paper.js` writes the book.
+- The car's story comes from Datum Atelier's own film, and the record follows that app's timeline: Archivo, IBM Plex Mono, Inter, crimson only for the line, its symbols and the one main button. Follow Datum's wording rules: a person is a keeper, and nothing is called verified.
+- Use photographs or real product screens. If something can only be shown as a toy, leave it out.
+- Without motion or 3D graphics, the same story stands still on the page.
