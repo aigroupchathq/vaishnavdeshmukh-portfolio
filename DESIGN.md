@@ -8,29 +8,36 @@ The drive is one city, on one night, after rain. Each project is a district lit 
 
 The last world is a daydream, not a project: Formula 1 with rockets. Its captions say so. Keep that line clear, because everything before it is real work.
 
-The rest of this file describes `page.html`.
+The rest of this file describes `page.html`, except where it says otherwise.
+
+## All work (`page.html`)
+
+It opens on nine questions, one for each project, each in that project's own type. The ground behind the list follows the question you're on; it runs through all nine once by itself and then waits. Below, every project gets a screen of its own and, where the home page doesn't already do it, a small working piece. Styles and script are `home/q/all.css` and `home/q/all.js`.
+
+| Project | Ground | Type | What you can do |
+|---|---|---|---|
+| Datum Atelier | workshop photograph | Archivo | link to its scene |
+| Vedic Tree OS | `#fbf8ef`, ink `#0b2f29` | Plus Jakarta Sans | ask as principal, teacher or parent (the demo's sample data) |
+| Rulers Language | `#b79cff` | Inter | take parts out of a request |
+| Hidden Leaf Studio | `#cf0f1c` | Anek | follow rhymes (the app's word atlas; Hindi spellings added here) |
+| CivicFlow | road from its scene | Overpass | link to its scene |
+| Datum ADAS | the iTHINK road, recoloured to dusk | Archivo, wide and light | change speed and surface |
+| Checkmate | `#35d463` | Bodoni Moda | set both sides; its own harmonic-mean rule |
+| iTHINK | rain from its scene | Nothing You Could Do | link to its scene |
+| The Driver of God | `#f1ecdc`, ink `#10315f` | Newsreader | link to its scene |
+
+- Stopping distances are the Highway Code's typical ones, doubled when wet. They sit on the road at scale: `y = 773 + 2773 / metres` was fitted to the painted dashes, taken as 9 m apart. Past about 55 m the road drops out of sight.
+- Movement tied to scrolling is CSS (`animation-timeline: view()`), so nothing in script runs while you scroll. Browsers without it show the page still.
+- Without JavaScript everything is readable; only the working pieces stop.
 
 ## Principles
 
-1. **Show the work.** Every picture is a real product screen or an object from the product. No decorative illustration.
-2. **Each project owns its spread.** It gets one flat colour, edge to edge, and a layout that suits it. Colours come from the product.
-3. **Say the problem in plain words.** Headlines describe the situation someone is in.
+1. **Show the work.** Every picture is a photograph, a product screen or an object from the product. No decorative illustration.
+2. **Each project owns its screen.** Colour, type and layout come from the product.
+3. **Start from the question.** It must be short, honest, and answered by the product.
 4. **Say where it stands.** Every project states whether it is a demo, a prototype or in development. Check claims against the code before publishing them.
-5. **Few, not many.** Four main projects, a few in progress, a few experiments.
 
-## Colours
-
-| Spread | Ground | Text |
-|---|---|---|
-| Datum Atelier, contact | `#b31e30` | `#ffffff` |
-| Vedic Tree OS | `#0b342b` | `#fbf3dc` |
-| Rulers Language | `#b79cff` | `#160b33` |
-| Hidden Leaf Studio | `#ffe885` | `#140d08`, words in `#d3101c` |
-| CivicFlow | `#c8ef62` | `#0d2a33` |
-| iTHINK | `#12162f` | `#efeaff` |
-| The Driver of God | `#fbf9f5` | `#1a0f08` |
-
-## Type
+## Type on the drive
 
 **Anek**, by the Indian foundry Ek Type, self-hosted in `home/fonts`. English and Hindi are drawn as one family, and a width axis runs from narrow to wide.
 
