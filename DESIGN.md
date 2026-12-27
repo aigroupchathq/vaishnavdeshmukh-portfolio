@@ -51,7 +51,7 @@ Nothing may jolt. The car drives itself, slows wherever there is a link to read 
 
 ## Questions (the home page)
 
-Each project opens with the question behind it, and the answer is the real product. Three scenes exist so far: Datum Atelier, iTHINK and The Driver of God. `drive.html` keeps the night city as an unlinked experiment.
+Each project opens with the question behind it, and the answer is the real product. Four scenes exist so far: Datum Atelier, iTHINK, The Driver of God and CivicFlow. `drive.html` keeps the night city as an unlinked experiment.
 
 - `home/q/scene.js` turns scrolling into a film: the question, the service book, the record. `home/q/shader.js` lights a flat page and an exact pen in one pass; `home/q/paper.js` writes the book.
 - The car's story comes from Datum Atelier's own film, and the record follows that app's timeline: Archivo, IBM Plex Mono, Inter, crimson only for the line, its symbols and the one main button. Follow Datum's wording rules: a person is a keeper, and nothing is called verified.
@@ -59,5 +59,8 @@ Each project opens with the question behind it, and the answer is the real produ
 - `home/q/glass.js` is iTHINK: thoughts written on a fogged window, then the app's own "fire a thought" exercise, where the visitor is asked to do nothing. Keep iTHINK's honesty: no scores, no claims to read the brain, nothing typed is stored or sent. Don't use glowing brains.
 - `home/q/reins.js` is The Driver of God. The horse is Daisy, from Eadweard Muybridge's cyanotype sheet of 1884-86 (Smithsonian National Museum of American History, PG.003856.0758, public domain, `SIA-2004-47553`). `daisy.webp` holds one stride as 72 pictures, 8 across: the 20 originals sit three apart, the in-betweens were computed, and pictures 58 to 71 bridge a gap in the original sheet. Write "Daisy", not "she": the museum doesn't say.
 - The four links and their quotes come from the essay. The Sanskrit is Katha Upanishad 1.3.3 only; don't cite 1.3.4 unless its text is there too.
+- `home/q/road.js` is CivicFlow. `twelve.webp` is twelve real photographs of one pothole from Rui Fan's stereo pothole datasets (MIT, licence in `home/q/LICENSE-pothole-photographs`; set 1, frames 4 9 6 13 1 10 5 12 7 3 11 8). They were matched by the stones in them, and `ROAD` holds where each one falls on the road. `road.webp` and `tarmac.webp` are the same road from above, made from those photographs. The set has thirteen views of this hole; frame 2 is left out.
+- In the sorting exercise (`same.webp`: frames 17 14 9, then 20 13 22), 17 14 20 22 are one hole and 9 13 are the other. `TURN` lays each over the first so the pale stone lands in the ring. Don't reorder the pictures without changing `SAME` and `TURN`.
+- CivicFlow is an interface study: its council, reports and numbers are samples, and it does not match photographs itself. Keep saying so. Overpass is a road-sign typeface, for the lettering and headings; the white card, navy and lime are the product's.
 - Use photographs or real product screens. If something can only be shown as a toy, leave it out.
 - Without motion or 3D graphics, the same story stands still on the page.
