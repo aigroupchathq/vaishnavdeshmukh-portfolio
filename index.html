@@ -23,10 +23,10 @@
 </head>
 <body>
 <a class="skip" href="#answer">Skip to the answer</a>
-<header><b>Vaishnav Deshmukh</b><a href="page.html">All work</a></header>
+<header><b>Vaishnav Deshmukh</b><nav><a href="#scene">Datum</a><a href="#ithink">iTHINK</a><a href="page.html">All work</a></nav></header>
 <main>
-<section id="scene" aria-label="Datum Atelier">
-  <div id="stage">
+<section id="scene" class="tall" aria-label="Datum Atelier">
+  <div id="stage" class="stage">
     <canvas id="c" aria-hidden="true"></canvas>
     <h1 id="question" aria-label="What does a car remember?"><span aria-hidden="true">What does<br>a car<br><i>remember?</i></span></h1>
     <p id="keeper" aria-hidden="true"><b></b><span></span></p>
@@ -44,17 +44,42 @@
     </div>
   </div>
 </section>
-<section id="answer">
+<section id="answer" class="answer">
   <img loading="lazy" src="home/q/seat.webp" width="1200" height="1800" alt="The red steering wheel and seats of an old car, seen past its open door">
   <div>
     <h2>What happened to it. Not what’s private to you.</h2>
     <p>A car’s history usually lives in a glovebox, and thins out with every owner. Datum Atelier keeps services, mileage and drives on one line, and passes that line on with the car. Your notes, photos and receipts stay behind.</p>
     <p>I’m designing and building it. The app is in development.</p>
-    <p class="go"><a href="https://datumatelier.uk/">Visit Datum Atelier</a><a href="page.html">See my other work</a><a href="mailto:deshmukhvaishnav@gmail.com">Email me</a></p>
+    <p class="go"><a href="https://datumatelier.uk/">Visit Datum Atelier</a></p>
     <small>Photographs: Egor Vikhrev and Stephanie Valencia, Unsplash. The car, its keepers and every entry are imagined.</small>
+  </div>
+</section>
+
+<section id="ithink" class="tall" aria-label="iTHINK">
+  <div class="stage">
+    <canvas id="gc" aria-hidden="true"></canvas>
+    <h2 id="ask">Do you have to follow every thought?</h2>
+    <p id="gline" aria-hidden="true"></p>
+    <div id="gpanel">
+      <h3 id="gsay" aria-live="polite">Watch one pass.</h3>
+      <p id="gtell">Send a thought. Then do nothing at all.</p>
+      <form id="gform" autocomplete="off"><label for="own">Your own, if you like</label><input id="own" type="text" maxlength="34" enterkeyhint="send"><button id="fire">Fire a thought</button></form>
+      <ol id="steps"></ol>
+    </div>
+  </div>
+</section>
+<section id="answer2" class="answer">
+  <img loading="lazy" src="home/q/outside.webp" width="1600" height="1067" alt="An empty road running between dark pines towards misty mountains">
+  <div>
+    <h2>No. You can watch it go.</h2>
+    <p>iTHINK is a place to practise that. Short exercises for attention and memory sit beside a brain you can turn in your hands, and three plain questions: what were you doing, what did you notice, what will you try next?</p>
+    <p>It doesn’t read your brain or give you a diagnosis, and it says so. I’m designing and building it, and this is an early browser version.</p>
+    <p class="go"><a href="ithink/">Try iTHINK</a><a href="page.html">See my other work</a><a href="mailto:deshmukhvaishnav@gmail.com">Email me</a></p>
+    <small>Photograph: Andrew Svk, Unsplash. The thoughts are made up, and anything you type stays on this page.</small>
   </div>
 </section>
 </main>
 <script type="module" src="home/q/scene.js"></script>
+<script type="module" src="home/q/glass.js"></script>
 </body>
 </html>

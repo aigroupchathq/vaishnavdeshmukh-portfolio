@@ -1,8 +1,8 @@
-import { VERT, FRAG } from './shader.js';
+import { FRAG } from './shader.js';
+import { clamp, mix, ease, span, rnd, calm, pane, play } from './kit.js';
 import { ROWS, H, X0, pageCanvas, grain } from './paper.js';
 
-const $ = i => document.getElementById(i), root = document.documentElement, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), mix = (a, b, t) => a + (b - a) * t;
-const ease = t => (t = clamp(t), t * t * t * (t * (t * 6 - 15) + 10)), span = (u, a, b) => clamp((u - a) / (b - a)), rnd = n => { const x = Math.sin(n * 78.233) * 43758.5; return x - Math.floor(x); };
+const $ = i => document.getElementById(i);
 
 /* ---------- the record: words and symbols as the app has them ---------- */
 const ICON = { service: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>', read: '<path d="m12 14 4-4M3.34 19a10 10 0 1 1 17.32 0"/>', keeper: '<path d="M12 3l9 9-9 9-9-9z"/>', lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>' };
@@ -21,7 +21,7 @@ $('rows').innerHTML = [...LIST].reverse().map(rowHTML).join('');
 const li = [...$('rows').children].reverse(), chips = [...document.querySelectorAll('#rows .mine')];
 
 /* ---------- hand it on ---------- */
-const BELT = 'The timing belt was changed at <span>64-thousand-</span>something. Probably.'; let sold = false; const calm = root.classList.contains('still') || matchMedia('(prefers-reduced-motion:reduce)').matches;
+const BELT = 'The timing belt was changed at <span>64-thousand-</span>something. Probably.'; let sold = false;
 function fly(els, change) { // measure, change, then play the difference
   const was = els.map(e => e.getBoundingClientRect()); change(); if (calm || !els[0]?.animate) return;
   els.forEach((e, i) => { const n = e.getBoundingClientRect(); e.animate([{ transform: `translate(${was[i].x - n.x}px,${was[i].y - n.y}px)` }, { transform: 'none' }], { duration: 850, delay: i * 90, easing: 'cubic-bezier(.65,0,.15,1)', fill: 'backwards' }); });
@@ -37,28 +37,22 @@ $('hand').onclick = () => {
   $('hand').textContent = sold ? 'Take it back' : 'Hand it on'; $('hand').className = sold ? 'back' : '';
 };
 $('say').setAttribute('aria-live', 'polite');
-function still() { root.className = 'still'; $('line').innerHTML = BELT; $('line').removeAttribute('aria-hidden'); }
+function still() { $('scene').classList.add('flat'); $('line').innerHTML = BELT; $('line').removeAttribute('aria-hidden'); }
 
 /* ---------- the film ---------- */
 const W0 = 1.15, STEP = .6, WROTE = W0 + ROWS.length * STEP, BACK = WROTE + .95, LIFT = BACK + .75, DONE = LIFT + 1.75, END = 9.8; // in screens scrolled
 async function film() {
-  const cv = $('c'), gl = cv.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' }); if (!gl) return still();
+  const cv = $('c'), P = pane(cv, FRAG); if (!P) return still(); const { gl, U, tex, paint } = P, small = innerWidth < 760;
   const img = new Image(); img.src = 'home/q/car.webp';
   await Promise.all([img.decode(), ...['600 40px Archivo', '500 40px Plex', '40px One', '40px Two', '40px Three'].map(f => document.fonts.load(f, 'Service 0123'))]);
-  const P = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) { console.error(gl.getShaderInfoLog(h)); return still(); } gl.attachShader(P, h); }
-  gl.linkProgram(P); gl.useProgram(P); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(P, 'p'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-  const U = new Proxy({}, { get: (o, k) => o[k] ??= gl.getUniformLocation(P, k) }), small = innerWidth < 760;
-  const tex = (n, name, up, wrap) => { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); up(); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap); gl.uniform1i(U[name], n); };
-  const px = s => () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s);
-  tex(0, 'ink', px(pageCanvas(small ? 2048 : 2800)), gl.CLAMP_TO_EDGE); const gr = grain(); tex(1, 'rough', () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gr.N, gr.N, 0, gl.RGBA, gl.UNSIGNED_BYTE, gr.d), gl.REPEAT); tex(2, 'car', px(img), gl.CLAMP_TO_EDGE);
+  tex('ink', pageCanvas(small ? 2048 : 2800)); tex('rough', grain(), { repeat: true }); tex('car', img);
   gl.uniform1fv(U.x1, ROWS.map(r => r.x1)); gl.uniform1fv(U.rowY, ROWS.map(r => r.y));
 
   // the question, letter by letter, so it can be forgotten
   const letters = []; { const walk = n => { for (const c of [...n.childNodes]) { if (c.nodeType === 3) { const f = document.createDocumentFragment(); for (const ch of c.data) { if (ch === ' ') { f.append(' '); continue; } const s = document.createElement('s'); s.textContent = ch; f.append(s); letters.push(s); } c.replaceWith(f); } else walk(c); } }; walk($('question').firstElementChild); }
   const fade = letters.map((s, i) => s.closest('i') ? .62 + rnd(i) * .1 : rnd(i + 4) * .42);
 
-  let w, h, dpr, cap = 1.5, budget = small ? 9e5 : 1.5e6;
-  const size = () => { w = $('stage').clientWidth; h = $('stage').clientHeight; dpr = Math.min(devicePixelRatio, cap, Math.sqrt(budget / (w * h))); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); gl.viewport(0, 0, cv.width, cv.height); rest(); };
+  let w, h;
   // camera
   let cam; const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a); return a.map(x => x / l); };
   const FL = 1.55;
@@ -76,9 +70,10 @@ async function film() {
   const lamp = { x: .12, y: -.05, tx: .12, ty: -.05 }; let touched = 0;
   addEventListener('pointermove', e => { lamp.tx = e.clientX / innerWidth - .5; lamp.ty = e.clientY / innerHeight - .5; touched = performance.now(); }, { passive: true });
 
-  const wrote = new Float32Array(6), level = new Float32Array(6), lift = new Float32Array(6); let u = 0, last = 0, T = 0, shown = '', said = '';
+  const wrote = new Float32Array(6), level = new Float32Array(6), lift = new Float32Array(6); let shown = '', said = '';
   const text = (e, s) => { if (e.textContent !== s) e.textContent = s; };
-  function draw() {
+  function draw(u, dt, T) {
+    { const idle = performance.now() - touched > 2600, ax = idle ? (phone ? .05 : .14) + Math.sin(T * .31) * .2 : lamp.tx, ay = idle ? -.02 + Math.sin(T * .47) * .08 : lamp.ty, f = 1 - Math.exp(-dt * 2.6); lamp.x += (ax - lamp.x) * f; lamp.y += (ay - lamp.y) * f; }
     const g = gl; let on = 1;
     // 1. the question
     const forget = span(u, .28, .98); for (let i = 0; i < letters.length; i++) { const o = 1 - ease(span(forget, fade[i], fade[i] + .26)); if (letters[i].o !== o) letters[i].style.opacity = letters[i].o = o; }
@@ -100,7 +95,7 @@ async function film() {
       const la = p.wide; g.uniform2f(U.res, cv.width, cv.height); g.uniform1f(U.T, T); g.uniform1f(U.photo, photo); g.uniform1f(U.paper, paper); g.uniform2f(U.lamp, lamp.x, lamp.y); g.uniform1f(U.carZoom, 1.04 + u * .14); g.uniform2f(U.carAt, phone ? .56 : .53, phone ? .5 : .54);
       g.uniform3fv(U.C, cam.C); g.uniform3fv(U.F, cam.f.map(v => v * FL)); g.uniform3fv(U.R, cam.R); g.uniform3fv(U.D, cam.D); g.uniform2f(U.shift, cam.sx, cam.sy); g.uniform1f(U.foc, mix(dot([pen[0] - cam.C[0], pen[1] - cam.C[1], -cam.C[2]], cam.f), cam.dist, pull)); g.uniform1f(U.aper, mix(.011, .002, pull)); g.uniform1f(U.dark, go * .35); g.uniform1f(U.spread, mix(13, 2.4, pull)); g.uniform1f(U.gain, mix(4.4, 3.1, pull)); g.uniform1f(U.circle, ease(span(u, BACK - .3, BACK + .25)) * 1.02 * (1 - lift[5]));
       const sway = Math.sin(T * .23) * .06; g.uniform3f(U.key, mix(p.x - .20 + sway + lamp.x * .12, .25 + sway + lamp.x * .15, pull), mix(p.y - .19, .35, pull) + lamp.y * .06, mix(.13, .62, pull)); g.uniform3fv(U.pen, pen); g.uniform1f(U.penOn, penOn);
-      g.uniform1fv(U.wrote, wrote); g.uniform1fv(U.level, level); g.uniform1fv(U.lift, lift); g.drawArrays(g.TRIANGLES, 0, 3);
+      g.uniform1fv(U.wrote, wrote); g.uniform1fv(U.level, level); g.uniform1fv(U.lift, lift); paint();
     } else if (shown !== 'dark') { g.clearColor(.0196, .0196, .0235, 1); g.clear(g.COLOR_BUFFER_BIT); } shown = on > .001 ? '' : 'dark';
     // small facts while it's being written
     const facts = ease(span(u, W0 + .05, W0 + .25)) * (1 - ease(span(u, WROTE - .05, WROTE + .2))); $('keeper').style.opacity = $('miles').style.opacity = facts;
@@ -111,17 +106,6 @@ async function film() {
     $('rows').style.setProperty('--grow', ease(span(u, LIFT + .5, DONE - .15)).toFixed(4)); $('top').style.opacity = ease(span(u, DONE - .5, DONE - .1));
     const af = ease(span(u, DONE - .15, DONE + .2)); $('after').style.opacity = af; $('after').style.visibility = af > .01 ? 'visible' : 'hidden';
   }
-  /* sharpness gives way before smoothness does */
-  let slow = 0, seen = 0; const top = () => $('scene').getBoundingClientRect().top; let live = true;
-  new IntersectionObserver(e => { live = e[0].isIntersecting; if (live) { last = 0; requestAnimationFrame(frame); } }).observe($('scene'));
-  function frame(n) {
-    if (!live) return; requestAnimationFrame(frame); const dt = last ? Math.min(.1, (n - last) / 1000) : 1 / 60; last = n; T += dt;
-    if (dt > .021) slow++; if (++seen === 40) { if (slow > 9 && budget > 4e5) { budget = Math.max(4e5, Math.min(budget, w * h * dpr * dpr) * .68); size(); } seen = slow = 0; }
-    const to = clamp(-top() / h, 0, END); u += (to - u) * (1 - Math.exp(-dt * 7.5)); if (Math.abs(to - u) < .0004) u = to;
-    const idle = n - touched > 2600, ax = idle ? (phone ? .05 : .14) + Math.sin(T * .31) * .2 : lamp.tx, ay = idle ? -.02 + Math.sin(T * .47) * .08 : lamp.ty, f = 1 - Math.exp(-dt * 2.6); lamp.x += (ax - lamp.x) * f; lamp.y += (ay - lamp.y) * f; draw();
-  }
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); live = false; still(); });
-  new ResizeObserver(size).observe($('stage')); size(); u = clamp(-top() / h, 0, END); draw();
-  window.__q = { at(x) { live = false; u = x; draw(); }, get info() { return { u, w: cv.width, h: cv.height, budget }; }, draw };
+  window.__q = play({ section: $('scene'), stage: $('stage'), cv, gl, end: END, draw, lost: still, resize(a, b) { w = a; h = b; rest(); } });
 }
 if (calm) still(); else film().catch(e => { console.error(e); still(); });

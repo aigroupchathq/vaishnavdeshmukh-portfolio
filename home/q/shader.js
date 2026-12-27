@@ -1,6 +1,4 @@
 /* One rectangle, one pass. A camera looks at a flat page under a low lamp; a pen is worked out exactly, not modelled. */
-export const VERT = `#version 300 es
-in vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
 export const FRAG = `#version 300 es
 precision highp float;
 uniform sampler2D ink,rough,car;
