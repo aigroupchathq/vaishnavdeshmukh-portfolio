@@ -60,7 +60,7 @@ But mechanical efficiency means nothing if the interaction feels hostile. Guided
 
 ## Technology Stack
 
-- **Home page**: a drive built with Three.js in `index.html` and `home/drive.js`. No build step. Arrow keys or hold to drive.
+- **Home page**: `index.html`, four questions told as scroll-driven WebGL scenes in `home/q`. Plain JavaScript modules, no build step.
 - **All work**: `page.html`, nine questions and a small working piece of most projects.
 - **Backend & Serving**: Node.js HTTP runtime, Express, custom static streaming pipeline with MIME resolution and route normalization.
 - **Interactive Demos**: Dedicated sub-applications for `CivicFlow` municipal incident simulator and `iTHINK` 3D neuroanatomy dissection atlas.
