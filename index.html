@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vaishnav Deshmukh, product and systems designer</title>
-<meta name="description" content="What does a car remember? Datum Atelier, designed and built by Vaishnav Deshmukh, product and systems designer in London.">
+<meta name="description" content="Vaishnav Deshmukh is a product and systems designer in London. Nine projects, each starting from a question: what does a car remember, who is driving, why does one pothole need twelve reports?">
 <link rel="canonical" href="https://aigroupchathq.github.io/vaishnavdeshmukh-portfolio/">
 <meta name="theme-color" content="#050506">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://aigroupchathq.github.io/vaishnavdeshmukh-portfolio/">
-<meta property="og:title" content="What does a car remember?">
-<meta property="og:description" content="Datum Atelier, designed and built by Vaishnav Deshmukh, product and systems designer in London.">
+<meta property="og:title" content="Vaishnav Deshmukh, product and systems designer">
+<meta property="og:description" content="Vaishnav Deshmukh is a product and systems designer in London. Nine projects, each starting from a question: what does a car remember, who is driving, why does one pothole need twelve reports?">
 <meta property="og:image" content="https://aigroupchathq.github.io/vaishnavdeshmukh-portfolio/home/q/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -19,6 +19,7 @@
 <link rel="preload" href="home/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="home/q/car.webp" as="image">
 <link rel="stylesheet" href="home/q/scene.css">
+<link rel="prefetch" href="page.html"><link rel="prefetch" href="home/q/all.css">
 <script>document.documentElement.className = matchMedia('(prefers-reduced-motion:reduce)').matches ? 'still' : 'film'</script>
 </head>
 <body>
@@ -29,6 +30,7 @@
   <div id="stage" class="stage">
     <canvas id="c" aria-hidden="true"></canvas>
     <h1 id="question" aria-label="What does a car remember?"><span aria-hidden="true">What does<br>a car<br><i>remember?</i></span></h1>
+    <p id="me">I’m Vaishnav, a product and systems designer in London. Every project here starts with a question. Scroll to answer this one.</p>
     <p id="keeper" aria-hidden="true"><b></b><span></span></p>
     <p id="miles" aria-hidden="true"><b></b><span>miles</span></p>
     <p id="line" aria-hidden="true"></p>
@@ -44,7 +46,7 @@
     </div>
   </div>
 </section>
-<section id="answer" class="answer">
+<section id="answer" class="answer" data-of="scene">
   <img loading="lazy" src="home/q/seat.webp" width="1200" height="1800" alt="The red steering wheel and seats of an old car, seen past its open door">
   <div>
     <h2>What happened to it. Not what’s private to you.</h2>
@@ -68,7 +70,7 @@
     </div>
   </div>
 </section>
-<section id="answer2" class="answer">
+<section id="answer2" class="answer" data-of="ithink">
   <img loading="lazy" src="home/q/outside.webp" width="1600" height="1067" alt="An empty road running between dark pines towards misty mountains">
   <div>
     <h2>No. You can watch it go.</h2>
@@ -95,7 +97,7 @@
     </div>
   </div>
 </section>
-<section id="answer3" class="answer">
+<section id="answer3" class="answer" data-of="driver">
   <img loading="lazy" src="home/q/daisy-sheet.webp" width="1500" height="1119" alt="Eadweard Muybridge’s blue photographic sheet of twenty pictures of a bay horse called Daisy galloping">
   <div>
     <h2>Look for whoever is most certain.</h2>
@@ -122,17 +124,29 @@
     </div>
   </div>
 </section>
-<section id="answer4" class="answer">
+<section id="answer4" class="answer" data-of="civic">
   <img loading="lazy" src="home/q/twelve-sheet.webp" width="1200" height="1200" alt="Twelve photographs of one pothole, in sun and in shade, laid over each other so that every stone lines up">
   <div>
     <h2>Count holes, not complaints.</h2>
     <p>CivicFlow is a study for a council’s highways desk. Reports are grouped by place, so a team sees one hole with twelve people behind it, sends one crew, and closes it with a photo.</p>
     <p>Group too little and you pay for the same trip twice. Group too much and a real hole disappears. So when it isn’t sure, it asks a person.</p>
-    <p class="go"><a href="civicflow.html">Open CivicFlow</a><a href="page.html">See my other work</a><a href="mailto:deshmukhvaishnav@gmail.com">Email me</a></p>
+    <p class="go"><a href="civicflow.html">Open CivicFlow</a></p>
     <small>CivicFlow is an interface study, and its council, reports and figures are samples. The photographs are real: <a href="https://github.com/ruirangerfan/stereo_pothole_datasets">two potholes from an open research set</a> by Rui Fan and colleagues. They were matched for this page by the stones in them. The messages under them are made up.</small>
   </div>
 </section>
+<section id="more" aria-labelledby="moreh">
+  <h2 id="moreh">Five more questions</h2>
+  <ul><li class="vedic"><a href="page.html#vedic"><b>What needs me today?</b><span>Vedic Tree OS</span></a></li><li class="rulers"><a href="page.html#rulers"><b>What did I actually ask for?</b><span>Rulers Language</span></a></li><li class="leaf"><a href="page.html#leaf"><b>What rhymes with kainaat?</b><span>Hidden Leaf Studio</span></a></li><li class="adas"><a href="page.html#adas"><b>Could I stop in time?</b><span>Datum ADAS</span></a></li><li class="check"><a href="page.html#check"><b>What if only one of us is sure?</b><span>Checkmate</span></a></li></ul>
+</section>
+<section id="contact">
+  <h2>I trained in logistics. I still look for the bottleneck first.</h2>
+  <div><p>Then I look at the person stuck in it. Psychology and philosophy shape the rest: how a screen feels, and how much attention it has any right to ask for.</p>
+  <p>I’m in London, and happy to talk about product roles, early prototypes or a messy problem.</p></div>
+  <p id="mail"><a href="mailto:deshmukhvaishnav@gmail.com">deshmukhvaishnav@gmail.com</a></p>
+  <p class="go"><a href="page.html">See all my work</a><a href="https://github.com/aigroupchathq">GitHub</a></p>
+</section>
 </main>
+<script type="module" src="home/q/nav.js"></script>
 <script type="module" src="home/q/scene.js"></script>
 <script type="module" src="home/q/glass.js"></script>
 <script type="module" src="home/q/reins.js"></script>

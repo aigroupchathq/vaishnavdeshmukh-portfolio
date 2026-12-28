@@ -77,7 +77,7 @@ async function film() {
     const g = gl; let on = 1;
     // 1. the question
     const forget = span(u, .28, .98); for (let i = 0; i < letters.length; i++) { const o = 1 - ease(span(forget, fade[i], fade[i] + .26)); if (letters[i].o !== o) letters[i].style.opacity = letters[i].o = o; }
-    const photo = 1 - ease(span(u, .55, 1.02)); $('question').style.visibility = forget >= 1 ? 'hidden' : 'visible';
+    const photo = 1 - ease(span(u, .55, 1.02)); $('question').style.visibility = forget >= 1 ? 'hidden' : 'visible'; { const o = 1 - ease(span(u, .12, .5)); $('me').style.opacity = o; $('me').style.visibility = o ? 'visible' : 'hidden'; }
     // 2. the book: which entry, how far along
     const r = (u - W0) / STEP, i = clamp(Math.floor(r), 0, 5), inRow = clamp(r - i), pull = ease(span(u, WROTE - .05, BACK)), go = ease(span(u, LIFT, LIFT + .5)), gone = ease(span(u, DONE - .75, DONE));
     let k = -1; for (let j = 0; j < 6; j++) { wrote[j] = clamp((r - j - .16) / .72); if (r - j > .1) k = ROWS[j].k; }
@@ -87,7 +87,7 @@ async function film() {
     const tall = Math.max(1.1, 1.24 * w / h), whole = phone ? { x: .53, y: .76, wide: Math.max(1.0, 2.15 * w / h), tilt: .34, turn: -.12, roll: .03, sx: 0, sy: -.18, at: 0 } : { x: .5, y: .78, wide: tall, tilt: .5, turn: -.34, roll: .05, sx: .17, sy: 0, at: 0 };
     const side = phone ? { ...whole, y: .74, wide: Math.max(1.3, 2.85 * w / h), sy: -.26, tilt: .12, roll: 0, turn: 0 } : { ...whole, wide: tall * 1.12, sx: -.23, tilt: .2, roll: -.02, turn: .2 };
     p = blend(blend(p, whole, pull), side, go); look(p);
-    const paper = ease(span(u, .92, 1.3)) * (1 - gone); on = photo + paper;
+    const paper = ease(span(u, .8, 1.16)) * (1 - gone); on = photo + paper;
     // the pen
     const up = 1 - clamp(Math.min((r - i - .1) / .06, (.95 - inRow) / .07)), writing = r > .02 && r < 6 && !(i === 5 && inRow > .93), wob = Math.sin(inRow * 90) * .011 + Math.sin(inRow * 47) * .006, pen = [mix(X0, ROWS[i].x1, wrote[i]) , ROWS[i].y - .012 + wob * (1 - up), .0005 + ease(up) * .07 + ease(span(u, WROTE - .06, WROTE + .1)) * .5];
     const penOn = r > -.4 && r < 6.1 ? 1 : 0; if (r < .1) pen[2] += ease(span(-r + .1, 0, .5)) * .4;

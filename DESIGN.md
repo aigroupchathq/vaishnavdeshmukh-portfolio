@@ -60,6 +60,8 @@ Nothing may jolt. The car drives itself, slows wherever there is a link to read 
 
 Each project opens with the question behind it, and the answer is the real product. Four scenes exist so far: Datum Atelier, iTHINK, The Driver of God and CivicFlow. `drive.html` keeps the night city as an unlinked experiment.
 
+Scenes are written in screens and played 1.25 times faster than that (`PACE` in `kit.js`); if you change it, change the four heights at the top of `scene.css` too. The first screen says who the work is by. The menu (`nav.js`) slides away while you read on, comes back when you scroll up, and underlines where you are. The page ends on the five projects that don't have a scene, each on its own ground, then the contact section.
+
 - `home/q/scene.js` turns scrolling into a film: the question, the service book, the record. `home/q/shader.js` lights a flat page and an exact pen in one pass; `home/q/paper.js` writes the book.
 - The car's story comes from Datum Atelier's own film, and the record follows that app's timeline: Archivo, IBM Plex Mono, Inter, crimson only for the line, its symbols and the one main button. Follow Datum's wording rules: a person is a keeper, and nothing is called verified.
 - `home/q/kit.js` is what scenes share: the one-rectangle drawing, the gliding scroll and the drop in sharpness when a device is slow. Start a new scene from it.

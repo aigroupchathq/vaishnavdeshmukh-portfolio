@@ -1,3 +1,4 @@
+@view-transition{navigation:auto}@media(prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 /* Datum Atelier's own typefaces and colours: Archivo, IBM Plex Mono, Inter, crimson on near-black */
 @font-face{font-family:Archivo;src:url(../fonts/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 @font-face{font-family:Plex;src:url(../fonts/plex-mono.woff2) format("woff2");font-weight:500;font-display:swap}
@@ -20,7 +21,7 @@ header{position:fixed;inset:0 0 auto;z-index:5;display:flex;justify-content:spac
 header b{font-weight:600}header a{padding:12px 0}nav{display:flex;gap:clamp(13px,2vw,28px)}
 .stage{position:relative;overflow:hidden;background:#050506}
 .film .tall:not(.flat) .stage{position:sticky;top:0;height:100vh;height:100lvh}
-.film #scene:not(.flat){height:1080vh}.film #ithink:not(.flat){height:860vh}.film #driver:not(.flat){height:1000vh}.film #civic:not(.flat){height:960vh}
+.film #scene:not(.flat){height:884vh}.film #ithink:not(.flat){height:708vh}.film #driver:not(.flat){height:820vh}.film #civic:not(.flat){height:788vh}
 #c,#gc,#dc,#vc{position:absolute;inset:0;width:100%;height:100%;display:block}
 #question{position:absolute;left:var(--g);bottom:calc(max(5vh,30px) + var(--b));font-size:min(12.6vw,23vh);font-weight:560;font-stretch:100%;letter-spacing:-.05em;line-height:.86;margin-left:-.045em}
 #question i{font-style:normal}
@@ -97,7 +98,7 @@ button:hover{background:#dd1d3c}button.back{background:#1d1f25}button.back:hover
 
 /* The Driver of God: its own serif, printed in Prussian blue */
 #driver{--ink:#10315f;color:var(--ink)}#driver .stage{background:#f1ecdc}
-header{transition:background .4s}.blue header{background:linear-gradient(#0b2850f5 35%,#0b285000)}
+header{transition:background .4s,transform .5s cubic-bezier(.3,.7,.2,1)}header.away{transform:translateY(-100%)}.blue header{background:linear-gradient(#0b2850f5 35%,#0b285000)}
 #who,#dline,#dsay{font-family:News,Georgia,serif;font-weight:440;letter-spacing:-.045em;text-wrap:balance}
 #who{position:absolute;left:var(--g);top:18%;font-size:min(10.4vw,21vh);line-height:.82;max-width:4em;margin-left:-.05em}
 #dline{position:absolute;left:var(--g);top:17%;font-size:clamp(38px,5vw,84px);line-height:.98;max-width:7.2em;opacity:0}
@@ -140,9 +141,9 @@ header{transition:background .4s}.blue header{background:linear-gradient(#0b2850
  #answer4 img{width:100%;height:56%}#answer4>div{max-width:none;padding-top:46svh}}
 
 /* no motion, or no 3D graphics: the same story, standing still */
-:is(.still #scene,#scene.flat) .stage{padding:0 var(--g) 60px;display:grid;gap:56px;background:linear-gradient(#05050699,#050506d9 70vh,#050506 99vh),url(car.webp) 60% 0/auto 100vh no-repeat #050506}
+:is(.still #scene,#scene.flat) .stage{padding:0 var(--g) 60px;display:grid;gap:56px;background:linear-gradient(#05050699,#050506d9 70vh,#050506 99vh),url(car.webp) 60% 0/max(100vw,150vh) auto no-repeat #050506}
 :is(.still,.flat) #c,:is(.still,.flat) #keeper,:is(.still,.flat) #miles{display:none}
-:is(.still,.flat) #question{position:static;margin-top:34vh}
+:is(.still,.flat) #question{position:static;margin-top:24vh}
 :is(.still,.flat) #line{position:static;opacity:1}
 :is(.still,.flat) #after,:is(.still,.flat) #record{position:static;transform:none;opacity:1;visibility:visible;width:auto;max-width:560px}
 :is(.still,.flat) #top{opacity:1}
@@ -155,3 +156,29 @@ header{transition:background .4s}.blue header{background:linear-gradient(#0b2850
 :is(.still #driver,#driver.flat) #verse{background:#0c2a52;padding:40px 28px;gap:24px}:is(.still #driver,#driver.flat) :is(#dc,#parts){display:none}:is(.still #driver,#driver.flat) #verse blockquote{font-size:min(5vw,46px)}:is(.still #driver,#driver.flat) #reins{position:static}:is(.still #driver,#driver.flat) .deep>div{color:inherit}
 :is(.still #civic,#civic.flat) .stage{padding:18vh var(--g) 70px;display:grid;gap:44px;background:linear-gradient(#1b1e22b0,#1b1e22e8),url(road.webp) 50% 30%/cover}:is(.still #civic,#civic.flat) :is(#vask,#vline,#desk){position:static;clip-path:none;width:auto;height:auto;overflow:visible;opacity:1;visibility:visible;transform:none;padding:0;max-width:1100px}
 :is(.still #civic,#civic.flat) :is(#vc,#caps,#job){display:none}:is(.still #civic,#civic.flat) #vask{font:800 clamp(44px,8vw,120px)/.95 Overpass,sans-serif;letter-spacing:-.045em}
+
+/* who's asking */
+#me{position:absolute;right:var(--g);bottom:calc(max(6vh,34px) + var(--b));width:min(20em,27vw);text-wrap:pretty;font-size:18px;line-height:1.45;text-shadow:0 0 16px #000,0 0 3px #000}
+nav a{text-decoration:none}nav a:hover{text-decoration:underline}nav a[aria-current]{text-decoration:underline;text-decoration-thickness:2px}
+
+/* the way on: five more questions, each on its own ground and in its own type, as on page.html */
+@font-face{font-family:Anek;src:url(../fonts/anek-latin.woff2) format("woff2");font-weight:100 800;font-stretch:75% 125%;font-display:swap}
+@font-face{font-family:Bodoni;src:url(../fonts/bodoni.woff2) format("woff2");font-weight:400 700;font-display:swap}
+#more{background:#050506;min-height:100vh;min-height:100svh;display:flex;flex-direction:column}#moreh{font-weight:560;font-size:clamp(30px,3.7vw,62px);padding:max(9vh,64px) var(--g) 3vh}
+#more ul{list-style:none;margin:0;padding:0;flex:1;min-height:480px;display:flex;flex-direction:column}
+#more li{flex:1;transition:flex-grow .7s cubic-bezier(.2,.8,.2,1);display:grid}
+#more a{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;padding:0 var(--g);text-decoration:none;font-weight:600;outline-offset:-6px}
+#more b{font-size:clamp(28px,min(5.5vw,10.5vh),96px);line-height:1;word-spacing:.06em}
+#more .vedic{background:#0b3a30}#more .vedic b{font-family:Jakarta;font-weight:700;letter-spacing:-.045em}
+#more .rulers{background:#b79cff;color:#140a30}#more .rulers b{font-family:Inter;font-weight:640;letter-spacing:-.05em}
+#more .leaf{background:#cf0f1c}#more .leaf b{font-family:Anek;font-weight:760;font-stretch:112%;letter-spacing:-.03em;position:relative;top:.09em}
+#more .adas{background:#1b2140 url(dusk.webp) 50% 62%/cover}#more .adas b{font-family:Archivo;font-weight:300;font-stretch:125%;letter-spacing:-.045em}
+#more .check{background:#35d463;color:#04200d}#more .check b{font-family:Bodoni;font-weight:500;letter-spacing:-.035em}
+@media(hover:hover){#more li:hover{flex-grow:1.7}}#more li:focus-within{flex-grow:1.7}
+#contact{padding:18vh var(--g) max(7vh,44px);background:#050506}#contact h2{font-weight:560;font-size:clamp(40px,6.4vw,108px);max-width:12em}
+#contact div{display:grid;grid-template-columns:1.25fr 1fr;gap:20px 6vw;margin:6vh 0 7vh}#contact div p{max-width:34em;font-size:18px}
+#mail{font:560 clamp(20px,5.2vw,88px)/1.1 Archivo,sans-serif;letter-spacing:-.045em;overflow-wrap:anywhere}#mail a{text-decoration-thickness:.04em;text-underline-offset:.12em}#contact .go{display:flex;gap:30px;margin-top:20px;font-weight:600}
+@media(max-width:760px){#me{left:var(--g);right:var(--g);width:auto;max-width:21em;font-size:16px;bottom:calc(max(2.6vh,18px) + var(--b))}.film #question{bottom:calc(max(2.6vh,18px) + 112px + var(--b))}
+ #more b{font-size:clamp(23px,7.2vw,34px)}#more a{grid-template-columns:1fr;gap:4px;align-content:center}#contact div{grid-template-columns:minmax(0,1fr)}}
+:is(.still,.flat) #me{position:static;width:auto;max-width:24em;margin-top:-20px}
+@media(prefers-reduced-motion:reduce){#more li,header{transition:none}}
