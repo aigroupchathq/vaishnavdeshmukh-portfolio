@@ -133,7 +133,7 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;bac
 #sum{display:grid;grid-template-columns:1fr 1fr;gap:0 6vw;margin:1vh 0 4vh}
 #sum p{display:flex;flex-direction:column-reverse;margin:0;max-width:none}#sum span{font-weight:600}
 #sum b{font-size:min(23vw,42vh);line-height:.86;letter-spacing:-.06em;margin-left:-.03em;font-variant-numeric:lining-nums;width:max-content;transform-origin:0 100%}
-#sum p:first-child b{font-weight:400;opacity:.42}#both{font-weight:700}
+#sum p:first-child b{font-weight:400;opacity:.62}#both{font-weight:700}
 #why{font-size:clamp(21px,1.9vw,28px);line-height:1.3;font-weight:560;letter-spacing:-.025em;min-height:2.6em}
 
 /* The Driver of God, on Muybridge's blue */
